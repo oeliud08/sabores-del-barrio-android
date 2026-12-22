@@ -11,7 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.eliudsystems.saboresdelbarrio.ui.catalog.CatalogScreen
 import com.eliudsystems.saboresdelbarrio.ui.theme.SaboresdelBarrioTheme
+import com.eliudsystems.saboresdelbarrio.ui.catalog.CatalogScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,29 +21,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SaboresdelBarrioTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Sabores del Barrio",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                CatalogScreen()
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    SaboresdelBarrioTheme {
-        Greeting("Android")
     }
 }
