@@ -49,7 +49,7 @@ private val categories = listOf(
     "Cemitas", "Pozole", "Hamburguesas"
 )
 @Composable
-fun CatalogScreen() {
+fun CatalogScreen(onRestaurantClick: (Restaurant) -> Unit) {
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Todos") }
     var onlyOpen by remember { mutableStateOf(false) }
@@ -110,7 +110,7 @@ fun CatalogScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(filteredRestaurants, key = { it.id }) { restaurant ->
-                    RestaurantCard(restaurant)
+                    RestaurantCard(restaurant, onClick = { onRestaurantClick(restaurant) })
                 }
             }
         }
@@ -137,8 +137,9 @@ private fun CatalogHeader() {
 }
 
 @Composable
-private fun RestaurantCard(restaurant: Restaurant) {
+private fun RestaurantCard(restaurant: Restaurant, onClick: () -> Unit) {
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
