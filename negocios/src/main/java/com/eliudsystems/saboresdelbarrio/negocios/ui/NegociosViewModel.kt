@@ -202,7 +202,11 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun updateOrderStatus(orderId: Int, status: String) {
+    fun updateOrderStatus(
+        orderId: Int,
+        status: String,
+        onSuccess: (OwnerOrder) -> Unit = {},
+    ) {
         val token = _uiState.value.token ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(updatingOrderId = orderId) }
@@ -218,6 +222,7 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                         toastMessage = "Pedido #${updated.id}: ${updated.statusLabel}",
                     )
                 }
+                onSuccess(updated)
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(
