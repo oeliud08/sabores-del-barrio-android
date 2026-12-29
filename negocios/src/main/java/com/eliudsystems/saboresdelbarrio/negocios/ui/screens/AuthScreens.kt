@@ -22,7 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
@@ -431,6 +435,80 @@ fun BizInputField(
                 unfocusedTextColor = InkDark,
             ),
             modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BizTimeField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val parts = value.split(":")
+    val initialHour = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 10
+    val initialMinute = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+    val timeState = rememberTimePickerState(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        is24Hour = true,
+    )
+
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            color = InkDark,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(
+            onClick = { showPicker = true },
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, LineSand),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = CardWhite,
+                contentColor = InkDark,
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 17.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = value.ifBlank { "Seleccionar" },
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            Text("◷", color = BrandGreen2, fontSize = 20.sp)
+        }
+    }
+
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(label) },
+            text = { TimePicker(state = timeState) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onValueChange(
+                            "%02d:%02d".format(timeState.hour, timeState.minute),
+                        )
+                        showPicker = false
+                    },
+                ) {
+                    Text("Aceptar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text("Cancelar")
+                }
+            },
         )
     }
 }

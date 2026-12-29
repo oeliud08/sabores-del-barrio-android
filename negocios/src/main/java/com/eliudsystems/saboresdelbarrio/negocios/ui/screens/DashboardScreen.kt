@@ -388,8 +388,8 @@ private fun CreateRestaurantSetupScreen(
         BizInputField("Dirección *", address, "Calle, colonia, municipio", onValueChange = { address = it })
         BizInputField("WhatsApp de pedidos *", whatsapp, "55 1234 5678", keyboardType = KeyboardType.Phone, onValueChange = { whatsapp = it })
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BizInputField("Abre (HH:MM)", opensAt, "17:00", onValueChange = { opensAt = it }, modifier = Modifier.weight(1f))
-            BizInputField("Cierra (HH:MM)", closesAt, "23:00", onValueChange = { closesAt = it }, modifier = Modifier.weight(1f))
+            BizTimeField("Abre", opensAt, onValueChange = { opensAt = it }, modifier = Modifier.weight(1f))
+            BizTimeField("Cierra", closesAt, onValueChange = { closesAt = it }, modifier = Modifier.weight(1f))
         }
         BizInputField("Días", days, "Vie, Sáb, Dom", onValueChange = { days = it })
         BizInputField("Entrega", deliveryInfo, "Envío gratis en colonia", onValueChange = { deliveryInfo = it })
