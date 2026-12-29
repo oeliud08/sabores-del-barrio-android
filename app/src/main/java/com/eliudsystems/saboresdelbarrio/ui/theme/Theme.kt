@@ -1,62 +1,35 @@
 package com.eliudsystems.saboresdelbarrio.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = WhatsAppGreen,
-    secondary = SaboresOrange,
-    tertiary = SaboresGreenSecondary,
-    background = SaboresInk,
-    surface = SaboresGreen,
-    onPrimary = SaboresInk,
-    onSecondary = SaboresInk,
-    onTertiary = SaboresBackground,
-    onBackground = SaboresBackground,
-    onSurface = SaboresBackground
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = SaboresGreen,
-    secondary = SaboresGreenSecondary,
-    tertiary = SaboresOrange,
-    background = SaboresBackground,
-    surface = SaboresSurface,
-    onPrimary = SaboresBackground,
-    onSecondary = SaboresBackground,
-    onTertiary = SaboresInk,
-    onBackground = SaboresInk,
-    onSurface = SaboresInk
+// Tema Material 3 basado en el prototipo claro cálido (#FFFDF9).
+// Desactivamos dynamicColor para que la app SIEMPRE mantenga
+// los colores de marca Sabores del Barrio en cualquier celular Android.
+private val SaboresColorScheme = lightColorScheme(
+    primary = BrandGreen2,
+    onPrimary = CardWhite,
+    secondary = BrandOrange,
+    onSecondary = CardWhite,
+    tertiary = WhatsAppGreen,
+    onTertiary = CardWhite,
+    background = AppBackground,
+    onBackground = InkDark,
+    surface = CardWhite,
+    onSurface = InkDark,
+    surfaceVariant = SoftSand,
+    onSurfaceVariant = MutedInk,
+    outline = LineSand,
 )
 
 @Composable
 fun SaboresdelBarrioTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = SaboresColorScheme,
         typography = Typography,
-        content = content
+        content = content,
     )
 }

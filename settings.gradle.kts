@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SaboresdelBarrio"
 include(":app")
+include(":negocios")

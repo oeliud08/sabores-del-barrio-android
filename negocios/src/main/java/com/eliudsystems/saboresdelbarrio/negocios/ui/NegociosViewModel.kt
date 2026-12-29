@@ -1,0 +1,426 @@
+package com.eliudsystems.saboresdelbarrio.negocios.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.eliudsystems.saboresdelbarrio.negocios.data.ApiException
+import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerApiService
+import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerMenuItem
+import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerRestaurant
+import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerStats
+import com.eliudsystems.saboresdelbarrio.negocios.data.SessionStorage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+// Pantallas de App Negocios (N1..N6 del prototipo UI/UX).
+enum class BizScreen {
+    LOGIN,      // N1 · Iniciar sesión
+    REGISTRO,   // N2 · Registro del negocio
+    PANEL,      // N3 · Panel principal
+    MENU,       // N4 · Mi menú
+    PEDIDOS,    // N5 · Actividad / Pedidos por WhatsApp
+    CUENTA,     // N6 · Mi negocio
+}
+
+data class NegociosUiState(
+    val screen: BizScreen = BizScreen.LOGIN,
+    val isLoggedIn: Boolean = false,
+    val username: String = "",
+    val token: String? = null,
+    val isBusy: Boolean = false,
+    val isLoadingData: Boolean = false,
+    val restaurant: OwnerRestaurant? = null,
+    val needsRestaurantSetup: Boolean = false, // true cuando /restaurants/my/ devuelve 404
+    val stats: OwnerStats = OwnerStats(),
+    val authError: String? = null,
+    val unverifiedEmail: String? = null,       // para mostrar botón "Reenviar enlace"
+    val registerSuccessMessage: String? = null,
+    val toastMessage: String? = null,
+)
+
+class NegociosViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val storage = SessionStorage(application)
+
+    private val _uiState = MutableStateFlow(NegociosUiState())
+    val uiState: StateFlow<NegociosUiState> = _uiState.asStateFlow()
+
+    init {
+        val saved = storage.loadSession()
+        if (saved != null) {
+            _uiState.update {
+                it.copy(
+                    isLoggedIn = true,
+                    username = saved.username,
+                    token = saved.token,
+                    screen = BizScreen.PANEL,
+                )
+            }
+            loadOwnerData()
+        }
+    }
+
+    fun navigateTo(screen: BizScreen) {
+        _uiState.update { it.copy(screen = screen, authError = null, registerSuccessMessage = null) }
+    }
+
+    fun login(email: String, password: String) {
+        if (email.isBlank() || password.isBlank()) {
+            _uiState.update { it.copy(authError = "Escribe tu correo y contraseña.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, authError = null, unverifiedEmail = null) }
+            runCatching {
+                OwnerApiService.login(email, password)
+            }.onSuccess { session ->
+                storage.saveSession(session.username, session.token)
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        isLoggedIn = true,
+                        username = session.username,
+                        token = session.token,
+                        screen = BizScreen.PANEL,
+                        toastMessage = "Bienvenido, ${session.username}",
+                    )
+                }
+                loadOwnerData()
+            }.onFailure { err ->
+                val apiErr = err as? ApiException
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        authError = err.message ?: "No se pudo iniciar sesión.",
+                        unverifiedEmail = if (apiErr?.code == "email_not_verified") email.trim() else null,
+                    )
+                }
+            }
+        }
+    }
+
+    fun register(username: String, email: String, password: String) {
+        if (username.isBlank() || email.isBlank() || password.length < 8) {
+            _uiState.update {
+                it.copy(authError = "Completa usuario (sin espacios), correo y contraseña de mínimo 8 caracteres.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, authError = null, registerSuccessMessage = null) }
+            runCatching {
+                OwnerApiService.register(username, email, password)
+            }.onSuccess { message ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        registerSuccessMessage = message,
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        authError = err.message ?: "No se pudo crear la cuenta.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun resendVerification(email: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            runCatching {
+                OwnerApiService.resendVerification(email)
+            }.onSuccess { message ->
+                _uiState.update { it.copy(isBusy = false, toastMessage = message) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, toastMessage = err.message ?: "No se pudo reenviar el correo.") }
+            }
+        }
+    }
+
+    fun logout() {
+        storage.clearSession()
+        _uiState.value = NegociosUiState(
+            screen = BizScreen.LOGIN,
+            toastMessage = "Sesión cerrada",
+        )
+    }
+
+    fun loadOwnerData() {
+        val token = _uiState.value.token ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingData = true) }
+            runCatching {
+                OwnerApiService.getMyRestaurant(token)
+            }.onSuccess { restaurant ->
+                val stats = runCatching { OwnerApiService.getMyStats(token) }.getOrDefault(OwnerStats())
+                _uiState.update {
+                    it.copy(
+                        isLoadingData = false,
+                        restaurant = restaurant,
+                        needsRestaurantSetup = false,
+                        stats = stats,
+                    )
+                }
+            }.onFailure { err ->
+                val apiErr = err as? ApiException
+                when (apiErr?.statusCode) {
+                    404 -> _uiState.update {
+                        it.copy(
+                            isLoadingData = false,
+                            restaurant = null,
+                            needsRestaurantSetup = true,
+                        )
+                    }
+                    401 -> logout()
+                    else -> _uiState.update {
+                        it.copy(
+                            isLoadingData = false,
+                            toastMessage = err.message ?: "Error al cargar tu negocio",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun toggleStoreOpen(open: Boolean) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        // Actualización optimista para que el switch se sienta instantáneo.
+        _uiState.update { it.copy(restaurant = current.copy(isOpen = open)) }
+        viewModelScope.launch {
+            runCatching {
+                OwnerApiService.setRestaurantOpen(token, open)
+            }.onSuccess { updated ->
+                _uiState.update {
+                    it.copy(
+                        restaurant = updated,
+                        toastMessage = if (open) "Tienda abierta: ya te ven los vecinos"
+                        else "Tienda cerrada en la app Cliente",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        restaurant = current,
+                        toastMessage = err.message ?: "No se pudo cambiar el estado",
+                    )
+                }
+            }
+        }
+    }
+
+    fun createRestaurant(
+        name: String,
+        description: String,
+        category: String,
+        address: String,
+        whatsapp: String,
+        opensAt: String,
+        closesAt: String,
+        days: String,
+        deliveryInfo: String,
+        paymentMethods: String,
+    ) {
+        val token = _uiState.value.token ?: return
+        if (name.isBlank() || whatsapp.isBlank() || address.isBlank()) {
+            showToast("Completa nombre, dirección y WhatsApp")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            runCatching {
+                OwnerApiService.createMyRestaurant(
+                    token = token,
+                    name = name,
+                    description = description,
+                    category = category,
+                    address = address,
+                    whatsapp = whatsapp,
+                    opensAt = normalizeTime(opensAt),
+                    closesAt = normalizeTime(closesAt),
+                    days = days.ifBlank { "Lun – Dom" },
+                    deliveryInfo = deliveryInfo,
+                    paymentMethods = paymentMethods.ifBlank { "Efectivo" },
+                )
+            }.onSuccess { created ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        restaurant = created,
+                        needsRestaurantSetup = false,
+                        screen = BizScreen.PANEL,
+                        toastMessage = "¡Negocio publicado en Sabores del Barrio!",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, toastMessage = err.message ?: "Error al crear negocio") }
+            }
+        }
+    }
+
+    fun updateRestaurant(
+        name: String,
+        description: String,
+        category: String,
+        address: String,
+        whatsapp: String,
+        opensAt: String,
+        closesAt: String,
+        days: String,
+        deliveryInfo: String,
+        paymentMethods: String,
+    ) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            runCatching {
+                OwnerApiService.updateMyRestaurant(
+                    token = token,
+                    name = name,
+                    description = description,
+                    category = category,
+                    address = address,
+                    whatsapp = whatsapp,
+                    opensAt = normalizeTime(opensAt),
+                    closesAt = normalizeTime(closesAt),
+                    days = days,
+                    deliveryInfo = deliveryInfo,
+                    paymentMethods = paymentMethods,
+                    isOpen = current.isOpen,
+                )
+            }.onSuccess { updated ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        restaurant = updated,
+                        toastMessage = "Cambios guardados",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, toastMessage = err.message ?: "No se pudieron guardar los cambios") }
+            }
+        }
+    }
+
+    fun toggleDishSoldOut(item: OwnerMenuItem) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        val newSoldOut = !item.isSoldOut
+        viewModelScope.launch {
+            runCatching {
+                OwnerApiService.setMenuItemSoldOut(token, item.id, newSoldOut)
+            }.onSuccess { updatedItem ->
+                val newItems = current.menuItems.map { if (it.id == updatedItem.id) updatedItem else it }
+                _uiState.update {
+                    it.copy(
+                        restaurant = current.copy(menuItems = newItems),
+                        toastMessage = if (newSoldOut) "Marcado como agotado" else "Disponible de nuevo",
+                    )
+                }
+            }.onFailure { err ->
+                showToast(err.message ?: "No se pudo actualizar el platillo")
+            }
+        }
+    }
+
+    fun addDish(name: String, description: String, priceText: String, isDailySpecial: Boolean) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        val price = priceText.replace(",", ".").toDoubleOrNull()
+        if (name.isBlank() || price == null || price <= 0.0) {
+            showToast("Escribe un nombre y precio válidos")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            runCatching {
+                OwnerApiService.createMenuItem(token, name, description, price, isDailySpecial)
+            }.onSuccess { created ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        restaurant = current.copy(menuItems = current.menuItems + created),
+                        toastMessage = "“${created.name}” agregado a tu menú",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, toastMessage = err.message ?: "No se pudo agregar") }
+            }
+        }
+    }
+
+    fun updateDish(
+        item: OwnerMenuItem,
+        name: String,
+        description: String,
+        priceText: String,
+        isDailySpecial: Boolean,
+        isSoldOut: Boolean,
+    ) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        val price = priceText.replace(",", ".").toDoubleOrNull()
+        if (name.isBlank() || price == null || price <= 0.0) {
+            showToast("Escribe un nombre y precio válidos")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            runCatching {
+                OwnerApiService.updateMenuItem(token, item.id, name, description, price, isDailySpecial, isSoldOut)
+            }.onSuccess { updated ->
+                val list = current.menuItems.map { if (it.id == updated.id) updated else it }
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        restaurant = current.copy(menuItems = list),
+                        toastMessage = "Platillo actualizado",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(isBusy = false, toastMessage = err.message ?: "No se pudo editar") }
+            }
+        }
+    }
+
+    fun deleteDish(item: OwnerMenuItem) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        viewModelScope.launch {
+            runCatching {
+                OwnerApiService.deleteMenuItem(token, item.id)
+            }.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        restaurant = current.copy(menuItems = current.menuItems.filterNot { d -> d.id == item.id }),
+                        toastMessage = "Platillo eliminado",
+                    )
+                }
+            }.onFailure { err ->
+                showToast(err.message ?: "No se pudo eliminar")
+            }
+        }
+    }
+
+    fun showToast(message: String) {
+        _uiState.update { it.copy(toastMessage = message) }
+    }
+
+    fun clearToast() {
+        _uiState.update { it.copy(toastMessage = null) }
+    }
+
+    private fun normalizeTime(input: String): String {
+        val clean = input.trim()
+        return if (clean.matches(Regex("^\\d{2}:\\d{2}$"))) "$clean:00" else clean
+    }
+}

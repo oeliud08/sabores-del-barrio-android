@@ -1,0 +1,281 @@
+package com.eliudsystems.saboresdelbarrio.negocios.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosIcons
+import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosUiState
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.AppBackground
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.BrandGreen2
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.CardWhite
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.DangerRed
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.InkDark
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.LineSand
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.MutedInk
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.SoftGreen
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.SoftSand
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.WhatsAppDark
+
+// N5 · Pedidos / Actividad real de WhatsApp (datos reales de /api/restaurants/my/stats/).
+// Sin datos falsos: el backend guarda contadores anónimos porque la venta se cierra en WhatsApp.
+@Composable
+fun ActivityScreen(
+    state: NegociosUiState,
+    onRefresh: () -> Unit,
+) {
+    val stats = state.stats
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppBackground)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Pedidos", color = InkDark, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            "Los pedidos llegan directo a tu WhatsApp. Aquí ves la actividad real de los últimos ${stats.days} días.",
+            color = MutedInk,
+            fontSize = 13.5.sp,
+            lineHeight = 20.sp,
+        )
+
+        ActivityRowCard(
+            emoji = "🧾",
+            title = "Pedidos armados enviados",
+            value = stats.orderIntents.toString(),
+            description = "Clientes que seleccionaron platillos y abrieron tu WhatsApp con el pedido listo.",
+        )
+        ActivityRowCard(
+            emoji = "💬",
+            title = "Clics directos a WhatsApp",
+            value = stats.whatsappClicks.toString(),
+            description = "Total de toques a tus botones de WhatsApp desde el catálogo.",
+        )
+        ActivityRowCard(
+            emoji = "👀",
+            title = "Vistas de tu menú",
+            value = stats.detailViews.toString(),
+            description = "Vecinos que entraron a revisar tus precios, horario y platillos.",
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(19.dp),
+            color = SoftGreen,
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = NegociosIcons.WhatsApp,
+                    contentDescription = null,
+                    tint = WhatsAppDark,
+                    modifier = Modifier.size(28.dp),
+                )
+                Column {
+                    Text(
+                        "Sin comisiones ni intermediarios",
+                        color = InkDark,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Text(
+                        "Sabores del Barrio no almacena datos personales de tus clientes ni cobra por pedido.",
+                        color = MutedInk,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp,
+                    )
+                }
+            }
+        }
+
+        OutlinedButton(
+            onClick = onRefresh,
+            shape = RoundedCornerShape(15.dp),
+            border = BorderStroke(1.5.dp, LineSand),
+            contentPadding = PaddingValues(vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Actualizar contadores", color = InkDark, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
+private fun ActivityRowCard(
+    emoji: String,
+    title: String,
+    value: String,
+    description: String,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(19.dp),
+        color = CardWhite,
+        border = BorderStroke(1.dp, LineSand),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(SoftSand),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(emoji, fontSize = 24.sp)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, color = InkDark, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text(description, color = MutedInk, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+            Text(value, color = BrandGreen2, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+// N6 · Mi negocio (editar ficha del restaurante y cerrar sesión)
+@Composable
+fun AccountScreen(
+    state: NegociosUiState,
+    onSave: (
+        name: String,
+        description: String,
+        category: String,
+        address: String,
+        whatsapp: String,
+        opensAt: String,
+        closesAt: String,
+        days: String,
+        deliveryInfo: String,
+        paymentMethods: String,
+    ) -> Unit,
+    onLogout: () -> Unit,
+) {
+    val restaurant = state.restaurant
+    var name by remember(restaurant?.id) { mutableStateOf(restaurant?.name.orEmpty()) }
+    var description by remember(restaurant?.id) { mutableStateOf(restaurant?.description.orEmpty()) }
+    var category by remember(restaurant?.id) { mutableStateOf(restaurant?.category.orEmpty()) }
+    var address by remember(restaurant?.id) { mutableStateOf(restaurant?.address.orEmpty()) }
+    var whatsapp by remember(restaurant?.id) { mutableStateOf(restaurant?.whatsapp.orEmpty()) }
+    var opensAt by remember(restaurant?.id) { mutableStateOf(restaurant?.opensAt?.take(5).orEmpty()) }
+    var closesAt by remember(restaurant?.id) { mutableStateOf(restaurant?.closesAt?.take(5).orEmpty()) }
+    var days by remember(restaurant?.id) { mutableStateOf(restaurant?.days.orEmpty()) }
+    var deliveryInfo by remember(restaurant?.id) { mutableStateOf(restaurant?.deliveryInfo.orEmpty()) }
+    var paymentMethods by remember(restaurant?.id) { mutableStateOf(restaurant?.paymentMethods.orEmpty()) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppBackground)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Mi negocio", color = InkDark, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            "Así apareces en la app Cliente. Edita lo que necesites.",
+            color = MutedInk,
+            fontSize = 13.5.sp,
+        )
+
+        if (restaurant?.coverPhoto != null) {
+            AsyncImage(
+                model = restaurant.coverPhoto,
+                contentDescription = restaurant.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(170.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(SoftSand),
+            )
+        }
+
+        if (restaurant != null) {
+            BizInputField("Nombre del negocio", name, "Nombre", onValueChange = { name = it })
+            BizInputField("Categoría", category, "Tacos, Antojitos…", onValueChange = { category = it })
+            BizInputField("Descripción", description, "Describe tu menú", singleLine = false, onValueChange = { description = it })
+            BizInputField("Dirección", address, "Calle y colonia", onValueChange = { address = it })
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BizInputField("Abre (HH:MM)", opensAt, "17:00", onValueChange = { opensAt = it }, modifier = Modifier.weight(1f))
+                BizInputField("Cierra (HH:MM)", closesAt, "23:00", onValueChange = { closesAt = it }, modifier = Modifier.weight(1f))
+            }
+            BizInputField("Días", days, "Vie, Sáb, Dom", onValueChange = { days = it })
+            BizInputField("Entrega", deliveryInfo, "Envío gratis en colonia", onValueChange = { deliveryInfo = it })
+            BizInputField("Métodos de pago", paymentMethods, "Efectivo, Transferencia", onValueChange = { paymentMethods = it })
+            BizInputField("WhatsApp de pedidos", whatsapp, "55 1234 5678", keyboardType = KeyboardType.Phone, onValueChange = { whatsapp = it })
+
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = { onSave(name, description, category, address, whatsapp, opensAt, closesAt, days, deliveryInfo, paymentMethods) },
+                enabled = !state.isBusy,
+                shape = RoundedCornerShape(15.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandGreen2),
+                contentPadding = PaddingValues(vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Guardar cambios", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        OutlinedButton(
+            onClick = onLogout,
+            shape = RoundedCornerShape(15.dp),
+            border = BorderStroke(1.5.dp, LineSand),
+            contentPadding = PaddingValues(vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Cerrar sesión", color = DangerRed, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
+        }
+
+        Text(
+            text = "Sesión iniciada como ${state.username}",
+            color = MutedInk,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
