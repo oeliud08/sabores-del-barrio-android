@@ -213,10 +213,11 @@ fun AccountScreen(
     var days by remember(restaurant?.id) { mutableStateOf(restaurant?.days.orEmpty()) }
     var deliveryInfo by remember(restaurant?.id) { mutableStateOf(restaurant?.deliveryInfo.orEmpty()) }
     var paymentMethods by remember(restaurant?.id) { mutableStateOf(restaurant?.paymentMethods.orEmpty()) }
+    var pendingPhotoUri by remember(restaurant?.id) { mutableStateOf<Uri?>(null) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
-        if (uri != null) onUploadPhoto(uri)
+        if (uri != null) pendingPhotoUri = uri
     }
 
     Column(
@@ -312,12 +313,56 @@ fun AccountScreen(
                             )
                         } else {
                             Text(
-                                "+ Subir foto",
+                                "+ Elegir foto",
                                 color = BrandGreen2,
                                 fontWeight = FontWeight.ExtraBold,
                                 textAlign = TextAlign.Center,
                             )
                         }
+                    }
+                }
+            }
+            if (pendingPhotoUri != null) {
+                Text(
+                    "Vista previa",
+                    color = InkDark,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                AsyncImage(
+                    model = pendingPhotoUri,
+                    contentDescription = "Vista previa de la foto seleccionada",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(190.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(SoftSand),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Button(
+                        onClick = {
+                            pendingPhotoUri?.let(onUploadPhoto)
+                            pendingPhotoUri = null
+                        },
+                        enabled = !state.isPhotoBusy,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandGreen2),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Subir esta foto", fontWeight = FontWeight.ExtraBold)
+                    }
+                    OutlinedButton(
+                        onClick = { pendingPhotoUri = null },
+                        enabled = !state.isPhotoBusy,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, LineSand),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Cancelar", color = InkDark, fontWeight = FontWeight.Bold)
                     }
                 }
             }
