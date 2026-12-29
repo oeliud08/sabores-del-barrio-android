@@ -113,6 +113,9 @@ object OwnerApiService {
         description: String,
         category: String,
         address: String,
+        latitude: Double?,
+        longitude: Double?,
+        locationLabel: String,
         whatsapp: String,
         opensAt: String,
         closesAt: String,
@@ -126,6 +129,9 @@ object OwnerApiService {
             put("description", description.trim())
             put("category", category.trim())
             put("address", address.trim())
+            if (latitude != null) put("latitude", latitude)
+            if (longitude != null) put("longitude", longitude)
+            put("location_label", locationLabel.trim())
             put("whatsapp", whatsapp.trim())
             put("opens_at", opensAt.trim())
             put("closes_at", closesAt.trim())
@@ -381,6 +387,8 @@ object OwnerApiService {
             description = obj.optString("description"),
             category = obj.optString("category"),
             address = obj.optString("address"),
+            latitude = obj.optString("latitude").toDoubleOrNull(),
+            longitude = obj.optString("longitude").toDoubleOrNull(),
             locationLabel = obj.optString("location_label"),
             photos = photos,
             photoFiles = photoFiles,

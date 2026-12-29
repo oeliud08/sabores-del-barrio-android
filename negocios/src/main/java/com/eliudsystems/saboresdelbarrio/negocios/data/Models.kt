@@ -30,6 +30,8 @@ data class OwnerRestaurant(
     val description: String,
     val category: String,
     val address: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     val locationLabel: String,
     val photos: List<String>,
     val photoFiles: List<OwnerPhoto> = emptyList(),
