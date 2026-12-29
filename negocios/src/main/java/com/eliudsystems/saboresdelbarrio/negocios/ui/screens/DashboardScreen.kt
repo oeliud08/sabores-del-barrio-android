@@ -23,11 +23,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +67,7 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.WhatsAppDark
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.WhatsAppGreen
 
 // N3 · Panel principal del dueño (interruptor abierto/cerrado, métricas reales y accesos rápidos).
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     state: NegociosUiState,
@@ -105,12 +108,18 @@ fun DashboardScreen(
     val restaurant = state.restaurant
     val stats = state.stats
 
-    Column(
+    PullToRefreshBox(
+        isRefreshing = state.isLoadingData,
+        onRefresh = onRefresh,
         modifier = Modifier
             .fillMaxSize()
-            .background(AppBackground)
-            .verticalScroll(rememberScrollState()),
+            .background(AppBackground),
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
         // Encabezado verde
         Box(
             modifier = Modifier
@@ -339,6 +348,7 @@ fun DashboardScreen(
         }
         Spacer(Modifier.height(24.dp))
     }
+}
 }
 
 @Composable

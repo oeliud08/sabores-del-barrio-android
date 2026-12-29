@@ -25,8 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +63,7 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.WhatsAppDark
 
 // N5 · Pedidos / Actividad real de WhatsApp (datos reales de /api/restaurants/my/stats/).
 // Sin datos falsos: el backend guarda contadores anónimos porque la venta se cierra en WhatsApp.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityScreen(
     state: NegociosUiState,
@@ -68,15 +71,21 @@ fun ActivityScreen(
 ) {
     val stats = state.stats
 
-    Column(
+    PullToRefreshBox(
+        isRefreshing = state.isLoadingData,
+        onRefresh = onRefresh,
         modifier = Modifier
             .fillMaxSize()
-            .background(AppBackground)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(AppBackground),
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         Text("Pedidos", color = InkDark, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         Text(
             "Los pedidos llegan directo a tu WhatsApp. Aquí ves la actividad real de los últimos ${stats.days} días.",
@@ -147,6 +156,7 @@ fun ActivityScreen(
             Text("Actualizar contadores", color = InkDark, fontWeight = FontWeight.ExtraBold)
         }
     }
+}
 }
 
 @Composable

@@ -157,7 +157,7 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
-    fun loadOwnerData() {
+    fun loadOwnerData(showToast: Boolean = false) {
         val token = _uiState.value.token ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingData = true) }
@@ -171,6 +171,7 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                         restaurant = restaurant,
                         needsRestaurantSetup = false,
                         stats = stats,
+                        toastMessage = if (showToast) "Actualizado" else it.toastMessage,
                     )
                 }
             }.onFailure { err ->

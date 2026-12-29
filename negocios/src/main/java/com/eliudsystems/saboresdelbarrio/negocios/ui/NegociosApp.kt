@@ -81,7 +81,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                         BizScreen.PANEL -> DashboardScreen(
                             state = state,
                             onToggleOpen = vm::toggleStoreOpen,
-                            onRefresh = vm::loadOwnerData,
+                            onRefresh = { vm.loadOwnerData(showToast = true) },
                             onNavigate = vm::navigateTo,
                             onCreateRestaurant = vm::createRestaurant,
                         )
@@ -96,7 +96,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                         )
                         BizScreen.PEDIDOS -> ActivityScreen(
                             state = state,
-                            onRefresh = vm::loadOwnerData,
+                            onRefresh = { vm.loadOwnerData(showToast = true) },
                         )
                         BizScreen.CUENTA -> AccountScreen(
                             state = state,
@@ -108,7 +108,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                         else -> DashboardScreen(
                             state = state,
                             onToggleOpen = vm::toggleStoreOpen,
-                            onRefresh = vm::loadOwnerData,
+                            onRefresh = { vm.loadOwnerData(showToast = true) },
                             onNavigate = vm::navigateTo,
                             onCreateRestaurant = vm::createRestaurant,
                         )
