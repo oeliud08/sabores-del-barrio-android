@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -129,8 +130,12 @@ object OwnerApiService {
             put("description", description.trim())
             put("category", category.trim())
             put("address", address.trim())
-            if (latitude != null) put("latitude", latitude)
-            if (longitude != null) put("longitude", longitude)
+            if (latitude != null) {
+                put("latitude", "%.6f".format(Locale.US, latitude).toDouble())
+            }
+            if (longitude != null) {
+                put("longitude", "%.6f".format(Locale.US, longitude).toDouble())
+            }
             put("location_label", locationLabel.trim())
             put("whatsapp", whatsapp.trim())
             put("opens_at", opensAt.trim())

@@ -532,7 +532,7 @@ fun AccountScreen(
             }
             if (latitude != null && longitude != null) {
                 Text(
-                    "GPS guardado: ${"%.6f".format(Locale.US, latitude)}, ${"%.6f".format(Locale.US, longitude)}",
+                    "GPS seleccionado: ${"%.6f".format(Locale.US, latitude)}, ${"%.6f".format(Locale.US, longitude)}",
                     color = MutedInk,
                     fontSize = 12.sp,
                 )
