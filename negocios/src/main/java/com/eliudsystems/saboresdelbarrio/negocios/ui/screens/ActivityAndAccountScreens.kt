@@ -47,6 +47,23 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import coil.compose.AsyncImage
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosIcons
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosUiState
@@ -204,6 +221,9 @@ fun AccountScreen(
         description: String,
         category: String,
         address: String,
+        latitude: Double?,
+        longitude: Double?,
+        locationLabel: String,
         whatsapp: String,
         opensAt: String,
         closesAt: String,
@@ -221,6 +241,43 @@ fun AccountScreen(
     var description by remember(restaurant?.id) { mutableStateOf(restaurant?.description.orEmpty()) }
     var category by remember(restaurant?.id) { mutableStateOf(restaurant?.category.orEmpty()) }
     var address by remember(restaurant?.id) { mutableStateOf(restaurant?.address.orEmpty()) }
+    var latitude by remember(restaurant?.id) { mutableStateOf(restaurant?.latitude) }
+    var longitude by remember(restaurant?.id) { mutableStateOf(restaurant?.longitude) }
+    var locationLabel by remember(restaurant?.id) { mutableStateOf(restaurant?.locationLabel.orEmpty()) }
+    var locationStatus by remember(restaurant?.id) { mutableStateOf("") }
+    var isGettingLocation by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun getLocation() {
+        if (restaurant?.isOpen == true) {
+            locationStatus = "Cierra tu tienda para cambiar la ubicación."
+            return
+        }
+        scope.launch {
+            isGettingLocation = true
+            locationStatus = "Obteniendo ubicación…"
+            val result = getBusinessLocation(context)
+            isGettingLocation = false
+            if (result == null) {
+                locationStatus = "No se pudo obtener. Activa el GPS e inténtalo otra vez."
+            } else {
+                latitude = result.latitude
+                longitude = result.longitude
+                if (result.address.isNotBlank()) address = result.address
+                if (result.label.isNotBlank()) locationLabel = result.label
+                locationStatus = "Ubicación obtenida. Pulsa Guardar cambios."
+            }
+        }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permissions ->
+        if (permissions.values.any { it }) {
+            getLocation()
+        } else {
+            locationStatus = "Permiso de ubicación denegado."
+        }
+    }
     var whatsapp by remember(restaurant?.id) { mutableStateOf(restaurant?.whatsapp.orEmpty()) }
     var opensAt by remember(restaurant?.id) {
         mutableStateOf(
@@ -441,6 +498,45 @@ fun AccountScreen(
                 singleLine = false,
                 onValueChange = { description = it })
             BizInputField("Dirección", address, "Calle y colonia", onValueChange = { address = it })
+            OutlinedButton(
+                onClick = {
+                    if (hasLocationPermission(context)) {
+                        getLocation()
+                    } else {
+                        locationPermissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
+                        )
+                    }
+                },
+                enabled = !isGettingLocation && !state.isBusy,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.5.dp, BrandGreen2),
+                contentPadding = PaddingValues(vertical = 13.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (isGettingLocation) {
+                    CircularProgressIndicator(color = BrandGreen2, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(
+                    if (isGettingLocation) "Obteniendo ubicación…" else "◎ Obtener mi ubicación",
+                    color = BrandGreen2,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+            if (locationStatus.isNotBlank()) {
+                Text(locationStatus, color = MutedInk, fontSize = 12.5.sp)
+            }
+            if (latitude != null && longitude != null) {
+                Text(
+                    "GPS guardado: ${"%.6f".format(Locale.US, latitude)}, ${"%.6f".format(Locale.US, longitude)}",
+                    color = MutedInk,
+                    fontSize = 12.sp,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BizInputField(
                     "Abre (HH:MM)",
@@ -477,20 +573,7 @@ fun AccountScreen(
 
             Spacer(Modifier.height(4.dp))
             Button(
-                onClick = {
-                    onSave(
-                        name,
-                        description,
-                        category,
-                        address,
-                        whatsapp,
-                        opensAt,
-                        closesAt,
-                        days,
-                        deliveryInfo,
-                        paymentMethods
-                    )
-                },
+                onClick = { onSave(name, description, category, address, latitude, longitude, locationLabel, whatsapp, opensAt, closesAt, days, deliveryInfo, paymentMethods) },
                 enabled = !state.isBusy,
                 shape = RoundedCornerShape(15.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandGreen2),
@@ -523,5 +606,131 @@ fun AccountScreen(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+private data class BusinessLocation(
+    val latitude: Double,
+    val longitude: Double,
+    val address: String,
+    val label: String,
+)
+
+private fun hasLocationPermission(context: Context): Boolean {
+    val fine = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    val coarse = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    return fine || coarse
+}
+
+@SuppressLint("MissingPermission")
+private suspend fun getBusinessLocation(context: Context): BusinessLocation? {
+    if (!hasLocationPermission(context)) return null
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        ?: return null
+    val location = currentLocation(manager) ?: lastKnownLocation(manager) ?: return null
+    val geoAddress = reverseGeocode(context, location.latitude, location.longitude)
+    val street = listOfNotNull(
+        geoAddress?.thoroughfare,
+        geoAddress?.subThoroughfare,
+    ).joinToString(" ").trim()
+    val zone = geoAddress?.subLocality ?: geoAddress?.locality
+    val city = geoAddress?.locality ?: geoAddress?.adminArea
+    val fullAddress = listOf(street, zone, city)
+        .filter { !it.isNullOrBlank() }
+        .distinct()
+        .joinToString(", ")
+    val label = when {
+        !zone.isNullOrBlank() && !city.isNullOrBlank() && zone != city -> "$zone, $city"
+        !zone.isNullOrBlank() -> zone
+        !city.isNullOrBlank() -> city
+        else -> ""
+    }
+    return BusinessLocation(
+        latitude = location.latitude,
+        longitude = location.longitude,
+        address = fullAddress,
+        label = label,
+    )
+}
+
+@SuppressLint("MissingPermission")
+private suspend fun currentLocation(manager: LocationManager): Location? =
+    suspendCancellableCoroutine { cont ->
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            cont.resume(null)
+            return@suspendCancellableCoroutine
+        }
+        val provider = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                manager.isProviderEnabled(LocationManager.FUSED_PROVIDER) ->
+                LocationManager.FUSED_PROVIDER
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
+                LocationManager.GPS_PROVIDER
+            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
+                LocationManager.NETWORK_PROVIDER
+            else -> null
+        }
+        if (provider == null) {
+            cont.resume(null)
+            return@suspendCancellableCoroutine
+        }
+        runCatching {
+            manager.getCurrentLocation(
+                provider,
+                null,
+                { command -> command.run() },
+            ) { location ->
+                if (cont.isActive) cont.resume(location)
+            }
+        }.onFailure {
+            if (cont.isActive) cont.resume(null)
+        }
+    }
+
+@SuppressLint("MissingPermission")
+private fun lastKnownLocation(manager: LocationManager): Location? {
+    val providers = listOf(
+        LocationManager.FUSED_PROVIDER,
+        LocationManager.GPS_PROVIDER,
+        LocationManager.NETWORK_PROVIDER,
+        LocationManager.PASSIVE_PROVIDER,
+    )
+    return providers
+        .mapNotNull { provider ->
+            runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+        }
+        .minByOrNull { it.accuracy }
+}
+
+@Suppress("DEPRECATION")
+private suspend fun reverseGeocode(
+    context: Context,
+    latitude: Double,
+    longitude: Double,
+): android.location.Address? {
+    val locale = Locale.Builder().setLanguage("es").setRegion("MX").build()
+    val geocoder = Geocoder(context, locale)
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        suspendCancellableCoroutine { cont ->
+            runCatching {
+                geocoder.getFromLocation(latitude, longitude, 1) { addresses ->
+                    if (cont.isActive) cont.resume(addresses.firstOrNull())
+                }
+            }.onFailure {
+                if (cont.isActive) cont.resume(null)
+            }
+        }
+    } else {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                geocoder.getFromLocation(latitude, longitude, 1)?.firstOrNull()
+            }.getOrNull()
+        }
     }
 }
