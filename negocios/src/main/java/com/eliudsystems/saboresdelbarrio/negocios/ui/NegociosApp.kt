@@ -103,6 +103,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                             onSave = vm::updateRestaurant,
                             onUploadPhoto = vm::uploadRestaurantPhoto,
                             onDeletePhoto = vm::deleteRestaurantPhoto,
+                            onSetCoverPhoto = vm::setRestaurantCoverPhoto,
                             onLogout = vm::logout,
                         )
                         else -> DashboardScreen(

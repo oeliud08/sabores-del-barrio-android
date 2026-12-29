@@ -489,6 +489,33 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+
+    fun setRestaurantCoverPhoto(photoId: Int) {
+        val token = _uiState.value.token ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPhotoBusy = true) }
+            runCatching {
+                OwnerApiService.setRestaurantCoverPhoto(token, photoId)
+                OwnerApiService.getMyRestaurant(token)
+            }.onSuccess { updated ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        restaurant = updated,
+                        toastMessage = "Portada actualizada",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        toastMessage = err.message ?: "No se pudo cambiar la portada",
+                    )
+                }
+            }
+        }
+    }
+
     fun uploadDishPhoto(item: OwnerMenuItem, uri: Uri) {
         val token = _uiState.value.token ?: return
         val current = _uiState.value.restaurant ?: return

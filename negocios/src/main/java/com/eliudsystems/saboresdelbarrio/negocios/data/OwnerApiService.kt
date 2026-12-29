@@ -218,6 +218,15 @@ object OwnerApiService {
         request("DELETE", "/restaurants/my/photos/$photoId/", token = token)
     }
 
+    suspend fun setRestaurantCoverPhoto(token: String, photoId: Int) {
+        request(
+            "POST",
+            "/restaurants/my/photos/$photoId/cover/",
+            token = token,
+            body = JSONObject(),
+        )
+    }
+
     suspend fun uploadMenuItemPhoto(
         token: String,
         itemId: Int,

@@ -210,6 +210,7 @@ fun AccountScreen(
     ) -> Unit,
     onUploadPhoto: (Uri) -> Unit,
     onDeletePhoto: (Int) -> Unit,
+    onSetCoverPhoto: (Int) -> Unit,
     onLogout: () -> Unit,
 ) {
     val restaurant = state.restaurant
@@ -254,7 +255,7 @@ fun AccountScreen(
                 fontWeight = FontWeight.ExtraBold,
             )
             Text(
-                "La primera foto es la portada que ven los vecinos.",
+                "Toca “Hacer portada” en la foto que quieras mostrar primero.",
                 color = MutedInk,
                 fontSize = 12.5.sp,
             )
@@ -292,6 +293,19 @@ fun AccountScreen(
                                         .clip(RoundedCornerShape(99.dp))
                                         .background(BrandGreen2)
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                        if (index > 0) {
+                            TextButton(
+                                onClick = { onSetCoverPhoto(photo.id) },
+                                enabled = !state.isPhotoBusy,
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    "Hacer portada",
+                                    color = BrandGreen2,
+                                    fontWeight = FontWeight.ExtraBold,
                                 )
                             }
                         }
