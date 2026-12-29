@@ -2,6 +2,7 @@ package com.eliudsystems.saboresdelbarrio.negocios.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -293,6 +295,8 @@ fun AccountScreen(
     var deliveryInfo by remember(restaurant?.id) { mutableStateOf(normalizeBizDelivery(restaurant?.deliveryInfo.orEmpty())) }
     var paymentMethods by remember(restaurant?.id) { mutableStateOf(restaurant?.paymentMethods.orEmpty()) }
     var pendingPhotoUri by remember(restaurant?.id) { mutableStateOf<Uri?>(null) }
+    var pendingCoverPhotoId by remember { mutableStateOf<Int?>(null) }
+    var pendingDeletePhotoId by remember { mutableStateOf<Int?>(null) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
@@ -323,7 +327,7 @@ fun AccountScreen(
                 fontWeight = FontWeight.ExtraBold,
             )
             Text(
-                "Toca Portada en la foto que quieras mostrar primero.",
+                "Toca una foto para hacerla portada. Toca el bote para eliminarla.",
                 color = MutedInk,
                 fontSize = 12.5.sp,
             )
@@ -334,69 +338,53 @@ fun AccountScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 restaurant.photoFiles.sortedBy { it.position }.forEachIndexed { index, photo ->
-                    Column(
-                        modifier = Modifier.width(132.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Box(
+                        modifier = Modifier
+                            .width(132.dp)
+                            .height(96.dp),
                     ) {
-                        Box {
-                            AsyncImage(
-                                model = photo.imageUrl,
-                                contentDescription = "Foto ${index + 1} de ${restaurant.name}",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .width(132.dp)
-                                    .height(96.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(SoftSand),
-                            )
-                            if (index == 0) {
-                                Text(
-                                    "PORTADA",
-                                    color = CardWhite,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(7.dp)
-                                        .clip(RoundedCornerShape(99.dp))
-                                        .background(BrandGreen2)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                        if (index > 0) {
-                            TextButton(
-                                onClick = { onSetCoverPhoto(photo.id) },
-                                enabled = !state.isPhotoBusy,
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(36.dp),
-                                ) {
-                                Text(
-                                    "★ Portada",
-                                    color = BrandGreen2,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    )
-                            }
-                        } else {
-                            Spacer(Modifier.height(36.dp))
-                        }
-                        TextButton(
-                            onClick = { onDeletePhoto(photo.id) },
-                            enabled = !state.isPhotoBusy,
-                            contentPadding = PaddingValues(0.dp),
+                        AsyncImage(
+                            model = photo.imageUrl,
+                            contentDescription = "Foto ${index + 1} de ${restaurant.name}",
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(36.dp)
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(SoftSand)
+                                .clickable(enabled = index > 0 && !state.isPhotoBusy) {
+                                    pendingCoverPhotoId = photo.id
+                                },
+                        )
+                        if (index == 0) {
+                            Text(
+                                "PORTADA",
+                                color = CardWhite,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(7.dp)
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .background(BrandGreen2)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(99.dp))
+                                .background(CardWhite.copy(alpha = 0.94f))
+                                .clickable(enabled = !state.isPhotoBusy) {
+                                    pendingDeletePhotoId = photo.id
+                                },
                         ) {
                             Text(
-                                "Eliminar",
+                                "🗑",
                                 color = DangerRed,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
+                                fontSize = 18.sp,
                             )
                         }
                     }
@@ -430,6 +418,55 @@ fun AccountScreen(
                         }
                     }
                 }
+            }
+
+            if (pendingCoverPhotoId != null) {
+                AlertDialog(
+                    onDismissRequest = { pendingCoverPhotoId = null },
+                    title = { Text("¿Hacer esta foto portada?") },
+                    text = {
+                        Text("Esta foto se mostrará primero en la app Cliente.")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingCoverPhotoId?.let(onSetCoverPhoto)
+                                pendingCoverPhotoId = null
+                            },
+                        ) {
+                            Text("Sí, hacer portada")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingCoverPhotoId = null }) {
+                            Text("Cancelar")
+                        }
+                    },
+                )
+            }
+            if (pendingDeletePhotoId != null) {
+                AlertDialog(
+                    onDismissRequest = { pendingDeletePhotoId = null },
+                    title = { Text("¿Eliminar esta foto?") },
+                    text = {
+                        Text("La foto se borrará de tu negocio. Esta acción no se puede deshacer.")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingDeletePhotoId?.let(onDeletePhoto)
+                                pendingDeletePhotoId = null
+                            },
+                        ) {
+                            Text("Sí, eliminar", color = DangerRed)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingDeletePhotoId = null }) {
+                            Text("Cancelar")
+                        }
+                    },
+                )
             }
             if (pendingPhotoUri != null) {
                 Text(
