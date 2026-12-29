@@ -65,8 +65,32 @@ class LocalStorage(context: Context) {
         prefs.edit().putString(KEY_ORDERS, array.toString()).apply()
     }
 
+    fun loadGuestProfile(): GuestProfile {
+        val raw = prefs.getString(KEY_GUEST, null) ?: return GuestProfile()
+        return runCatching {
+            val obj = JSONObject(raw)
+            GuestProfile(
+                name = obj.optString("name"),
+                whatsapp = obj.optString("whatsapp"),
+                fulfillment = obj.optString("fulfillment", "pickup"),
+                address = obj.optString("address"),
+            )
+        }.getOrDefault(GuestProfile())
+    }
+
+    fun saveGuestProfile(profile: GuestProfile) {
+        val obj = JSONObject().apply {
+            put("name", profile.name)
+            put("whatsapp", profile.whatsapp)
+            put("fulfillment", profile.fulfillment)
+            put("address", profile.address)
+        }
+        prefs.edit().putString(KEY_GUEST, obj.toString()).apply()
+    }
+
     private companion object {
         const val KEY_FAVORITES = "favorite_restaurant_ids"
         const val KEY_ORDERS = "order_history_json"
+        const val KEY_GUEST = "guest_profile_json"
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliudsystems.saboresdelbarrio.data.ApiService
 import com.eliudsystems.saboresdelbarrio.data.CartItem
+import com.eliudsystems.saboresdelbarrio.data.GuestProfile
 import com.eliudsystems.saboresdelbarrio.data.LocalStorage
 import com.eliudsystems.saboresdelbarrio.data.MenuItem
 import com.eliudsystems.saboresdelbarrio.data.OrderRecord
@@ -44,6 +45,10 @@ data class SaboresUiState(
     val cartQuantities: Map<Int, Int> = emptyMap(), // Map<MenuItem.id, cantidad>
     val orderNote: String = "",
     val customerName: String = "",
+    val customerWhatsapp: String = "",
+    val fulfillment: String = "pickup",
+    val deliveryAddress: String = "",
+    val isSendingOrder: Boolean = false,
     val orders: List<OrderRecord> = emptyList(),
     val lastOrderedRestaurantName: String? = null,
     val directWhatsAppRestaurant: Restaurant? = null, // Para hoja "WhatsApp directo"
@@ -137,10 +142,15 @@ class SaboresViewModel(application: Application) : AndroidViewModel(application)
 
     private val storage = LocalStorage(application)
 
+    private val guestProfile = storage.loadGuestProfile()
     private val _uiState = MutableStateFlow(
         SaboresUiState(
             favoriteIds = storage.loadFavoriteIds(),
             orders = storage.loadOrders(),
+            customerName = guestProfile.name,
+            customerWhatsapp = guestProfile.whatsapp,
+            fulfillment = guestProfile.fulfillment,
+            deliveryAddress = guestProfile.address,
         ),
     )
     // La UI solo lee este StateFlow (inmutable desde fuera).
@@ -318,6 +328,34 @@ class SaboresViewModel(application: Application) : AndroidViewModel(application)
 
     fun setCustomerName(name: String) {
         _uiState.update { it.copy(customerName = name) }
+        saveGuestProfile()
+    }
+
+    fun setCustomerWhatsapp(whatsapp: String) {
+        _uiState.update { it.copy(customerWhatsapp = whatsapp) }
+        saveGuestProfile()
+    }
+
+    fun setFulfillment(fulfillment: String) {
+        _uiState.update { it.copy(fulfillment = fulfillment) }
+        saveGuestProfile()
+    }
+
+    fun setDeliveryAddress(address: String) {
+        _uiState.update { it.copy(deliveryAddress = address) }
+        saveGuestProfile()
+    }
+
+    private fun saveGuestProfile() {
+        val state = _uiState.value
+        storage.saveGuestProfile(
+            GuestProfile(
+                name = state.customerName,
+                whatsapp = state.customerWhatsapp,
+                fulfillment = state.fulfillment,
+                address = state.deliveryAddress,
+            ),
+        )
     }
 
     fun openDirectWhatsAppSheet(restaurant: Restaurant) {
@@ -336,68 +374,91 @@ class SaboresViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openOrderPreviewSheet() {
-        _uiState.update { it.copy(showOrderPreviewSheet = true) }
+        val state = _uiState.value
+        val digits = state.customerWhatsapp.filter { it.isDigit() }
+        when {
+            state.customerName.trim().length < 2 ->
+                showToast("Escribe tu nombre para que el negocio sepa quién pide")
+            digits.length !in 10..15 ->
+                showToast("Escribe un número de WhatsApp válido")
+            state.fulfillment == "delivery" && state.deliveryAddress.trim().length < 5 ->
+                showToast("Escribe la dirección de entrega")
+            else -> _uiState.update { it.copy(showOrderPreviewSheet = true) }
+        }
     }
 
     fun closeOrderPreviewSheet() {
         _uiState.update { it.copy(showOrderPreviewSheet = false) }
     }
 
-    // Guarda el historial, avisa al backend y devuelve el mensaje listo para WhatsApp.
-    fun confirmAndBuildOrderWhatsApp(): Pair<Restaurant, String>? {
+    // Guarda el pedido en Django, obtiene su folio y devuelve el
+    // mensaje listo para abrir WhatsApp con ese mismo folio.
+    fun confirmAndBuildOrderWhatsApp(
+        onReady: (Restaurant, String) -> Unit,
+    ) {
         val state = _uiState.value
-        val restaurant = state.cartRestaurant ?: return null
+        val restaurant = state.cartRestaurant ?: return
         val items = state.cartItems
-        if (items.isEmpty()) return null
+        if (items.isEmpty() || state.isSendingOrder) return
 
-        val total = state.cartTotalPrice
-        val message = FormatUtils.buildOrderMessage(
-            restaurant = restaurant,
-            items = items,
-            total = total,
-            note = state.orderNote,
-            customerName = state.customerName,
-        )
-
-        val record = OrderRecord(
-            id = System.currentTimeMillis(),
-            restaurantId = restaurant.id,
-            restaurantName = restaurant.name,
-            coverPhoto = restaurant.coverPhoto,
-            itemsSummary = items.joinToString(", ") { "${it.quantity}× ${it.item.name}" },
-            total = total,
-            createdAtMillis = System.currentTimeMillis(),
-        )
-        val updatedOrders = listOf(record) + state.orders
-        storage.saveOrders(updatedOrders)
-
-        _uiState.update {
-            it.copy(
-                orders = updatedOrders,
-                cartQuantities = emptyMap(),
-                cartRestaurantId = null,
-                orderNote = "",
-                lastOrderedRestaurantName = restaurant.name,
-                showOrderPreviewSheet = false,
-                screen = ClientScreen.EXITO,
-            )
-        }
-
-        // Guardamos el pedido real para la bandeja Pedidos del negocio.
-        // Django registra las estadísticas del Panel al crearlo.
-        val orderCustomerName = state.customerName
-        val orderNote = state.orderNote
+        _uiState.update { it.copy(isSendingOrder = true) }
         viewModelScope.launch {
             ApiService.trackEvent(restaurant.id, "whatsapp_click")
-            ApiService.createOrder(
+            val orderId = ApiService.createOrder(
                 restaurantId = restaurant.id,
                 items = items,
-                customerName = orderCustomerName,
-                note = orderNote,
+                customerName = state.customerName,
+                customerWhatsapp = state.customerWhatsapp,
+                fulfillment = state.fulfillment,
+                deliveryAddress = state.deliveryAddress,
+                note = state.orderNote,
             )
-        }
+            if (orderId == null) {
+                _uiState.update {
+                    it.copy(
+                        isSendingOrder = false,
+                        toastMessage = "No se pudo guardar el pedido. Revisa tu conexión e inténtalo otra vez.",
+                    )
+                }
+                return@launch
+            }
 
-        return restaurant to message
+            val total = state.cartTotalPrice
+            val message = FormatUtils.buildOrderMessage(
+                restaurant = restaurant,
+                items = items,
+                total = total,
+                note = state.orderNote,
+                customerName = state.customerName,
+                orderId = orderId,
+                fulfillment = state.fulfillment,
+                deliveryAddress = state.deliveryAddress,
+            )
+            val record = OrderRecord(
+                id = orderId.toLong(),
+                restaurantId = restaurant.id,
+                restaurantName = restaurant.name,
+                coverPhoto = restaurant.coverPhoto,
+                itemsSummary = items.joinToString(", ") { "${it.quantity}× ${it.item.name}" },
+                total = total,
+                createdAtMillis = System.currentTimeMillis(),
+            )
+            val updatedOrders = listOf(record) + state.orders
+            storage.saveOrders(updatedOrders)
+            _uiState.update {
+                it.copy(
+                    orders = updatedOrders,
+                    cartQuantities = emptyMap(),
+                    cartRestaurantId = null,
+                    orderNote = "",
+                    isSendingOrder = false,
+                    lastOrderedRestaurantName = restaurant.name,
+                    showOrderPreviewSheet = false,
+                    screen = ClientScreen.EXITO,
+                )
+            }
+            onReady(restaurant, message)
+        }
     }
 
     fun showToast(message: String) {

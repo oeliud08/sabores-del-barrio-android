@@ -176,6 +176,9 @@ fun SaboresApp(vm: SaboresViewModel = viewModel()) {
                         onQuantityChange = vm::updateItemQuantity,
                         onNoteChange = vm::setOrderNote,
                         onCustomerNameChange = vm::setCustomerName,
+                        onCustomerWhatsappChange = vm::setCustomerWhatsapp,
+                        onFulfillmentChange = vm::setFulfillment,
+                        onDeliveryAddressChange = vm::setDeliveryAddress,
                         onSendOrderClick = vm::openOrderPreviewSheet,
                     )
 
@@ -252,17 +255,17 @@ fun SaboresApp(vm: SaboresViewModel = viewModel()) {
                 total = state.cartTotalPrice,
                 note = state.orderNote,
                 customerName = state.customerName,
+                fulfillment = state.fulfillment,
+                deliveryAddress = state.deliveryAddress,
             )
             WhatsAppPreviewSheet(
                 title = "Así llega tu pedido",
                 subtitle = "Este mensaje se abre en WhatsApp, listo para enviar. El negocio lo recibe ordenado, con cantidades y total.",
                 previewMessage = preview,
-                primaryButtonText = "Abrir WhatsApp y enviar",
+                primaryButtonText = if (state.isSendingOrder) "Guardando pedido…" else "Abrir WhatsApp y enviar",
                 secondaryButtonText = "Seguir editando",
                 onPrimaryClick = {
-                    val result = vm.confirmAndBuildOrderWhatsApp()
-                    if (result != null) {
-                        val (target, msg) = result
+                    vm.confirmAndBuildOrderWhatsApp { target, msg ->
                         val opened = FormatUtils.openWhatsApp(context, target.whatsapp, msg)
                         if (!opened) vm.showToast("Pedido guardado · No se pudo abrir WhatsApp")
                     }
