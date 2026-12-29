@@ -364,7 +364,7 @@ private fun CreateRestaurantSetupScreen(
     var opensAt by remember { mutableStateOf("17:00") }
     var closesAt by remember { mutableStateOf("23:00") }
     var days by remember { mutableStateOf("Vie, Sáb, Dom") }
-    var deliveryInfo by remember { mutableStateOf("Envío gratis en colonia") }
+    var deliveryInfo by remember { mutableStateOf("Gratis en la colonia") }
     var paymentMethods by remember { mutableStateOf("Efectivo, Transferencia") }
 
     Column(
@@ -391,13 +391,28 @@ private fun CreateRestaurantSetupScreen(
             BizTimeField("Abre", opensAt, onValueChange = { opensAt = it }, modifier = Modifier.weight(1f))
             BizTimeField("Cierra", closesAt, onValueChange = { closesAt = it }, modifier = Modifier.weight(1f))
         }
-        BizInputField("Días", days, "Vie, Sáb, Dom", onValueChange = { days = it })
-        BizInputField("Entrega", deliveryInfo, "Envío gratis en colonia", onValueChange = { deliveryInfo = it })
-        BizInputField("Métodos de pago", paymentMethods, "Efectivo, Transferencia", onValueChange = { paymentMethods = it })
+        BizOptionSelector(
+            label = "Días abiertos",
+            options = BizDayOptions,
+            value = days,
+            onValueChange = { days = it },
+        )
+        BizOptionSelector(
+            label = "Entrega",
+            options = BizDeliveryOptions,
+            value = deliveryInfo,
+            onValueChange = { deliveryInfo = it },
+        )
+        BizOptionSelector(
+            label = "Métodos de pago",
+            options = BizPaymentOptions,
+            value = paymentMethods,
+            onValueChange = { paymentMethods = it },
+        )
         Spacer(Modifier.height(6.dp))
         Button(
             onClick = { onCreate(name, description, category, address, whatsapp, opensAt, closesAt, days, deliveryInfo, paymentMethods) },
-            enabled = !isBusy,
+            enabled = !isBusy && days.isNotBlank() && deliveryInfo.isNotBlank() && paymentMethods.isNotBlank(),
             shape = RoundedCornerShape(15.dp),
             colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
             contentPadding = PaddingValues(vertical = 16.dp),

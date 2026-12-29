@@ -290,7 +290,7 @@ fun AccountScreen(
         )
     }
     var days by remember(restaurant?.id) { mutableStateOf(restaurant?.days.orEmpty()) }
-    var deliveryInfo by remember(restaurant?.id) { mutableStateOf(restaurant?.deliveryInfo.orEmpty()) }
+    var deliveryInfo by remember(restaurant?.id) { mutableStateOf(normalizeBizDelivery(restaurant?.deliveryInfo.orEmpty())) }
     var paymentMethods by remember(restaurant?.id) { mutableStateOf(restaurant?.paymentMethods.orEmpty()) }
     var pendingPhotoUri by remember(restaurant?.id) { mutableStateOf<Uri?>(null) }
     val photoPicker = rememberLauncherForActivityResult(
@@ -551,17 +551,24 @@ fun AccountScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
-            BizInputField("Días", days, "Vie, Sáb, Dom", onValueChange = { days = it })
-            BizInputField(
-                "Entrega",
-                deliveryInfo,
-                "Envío gratis en colonia",
-                onValueChange = { deliveryInfo = it })
-            BizInputField(
-                "Métodos de pago",
-                paymentMethods,
-                "Efectivo, Transferencia",
-                onValueChange = { paymentMethods = it })
+            BizOptionSelector(
+                label = "Días abiertos",
+                options = BizDayOptions,
+                value = days,
+                onValueChange = { days = it },
+            )
+            BizOptionSelector(
+                label = "Entrega",
+                options = BizDeliveryOptions,
+                value = deliveryInfo,
+                onValueChange = { deliveryInfo = it },
+            )
+            BizOptionSelector(
+                label = "Métodos de pago",
+                options = BizPaymentOptions,
+                value = paymentMethods,
+                onValueChange = { paymentMethods = it },
+            )
             BizInputField(
                 "WhatsApp de pedidos",
                 whatsapp,
@@ -572,7 +579,7 @@ fun AccountScreen(
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = { onSave(name, description, category, address, latitude, longitude, locationLabel, whatsapp, opensAt, closesAt, days, deliveryInfo, paymentMethods) },
-                enabled = !state.isBusy,
+                enabled = !state.isBusy && days.isNotBlank() && deliveryInfo.isNotBlank() && paymentMethods.isNotBlank(),
                 shape = RoundedCornerShape(15.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandGreen2),
                 contentPadding = PaddingValues(vertical = 16.dp),

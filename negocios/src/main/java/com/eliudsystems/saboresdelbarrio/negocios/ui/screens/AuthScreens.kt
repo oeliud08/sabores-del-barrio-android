@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +27,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.CircularProgressIndicator
@@ -510,5 +514,102 @@ fun BizTimeField(
                 }
             },
         )
+    }
+}
+
+
+val BizDayOptions = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
+val BizDeliveryOptions = listOf(
+    "Gratis en la colonia",
+    "Entrega a domicilio",
+    "Recoger en tienda",
+)
+val BizPaymentOptions = listOf("Efectivo", "Tarjeta", "Transferencia")
+
+fun normalizeBizDelivery(value: String): String {
+    val selected = mutableListOf<String>()
+    if (value.contains("Gratis", ignoreCase = true)) {
+        selected += "Gratis en la colonia"
+    }
+    if (
+        value.contains("domicilio", ignoreCase = true) ||
+        value.contains("Entrega", ignoreCase = true)
+    ) {
+        selected += "Entrega a domicilio"
+    }
+    if (
+        value.contains("Recoger", ignoreCase = true) ||
+        value.contains("presencial", ignoreCase = true)
+    ) {
+        selected += "Recoger en tienda"
+    }
+    return selected.joinToString(", ")
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun BizOptionSelector(
+    label: String,
+    options: List<String>,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selected = options.filter { value.contains(it) }
+
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            color = InkDark,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+        Spacer(Modifier.height(6.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.forEach { option ->
+                val isSelected = option in selected
+                FilterChip(
+                    selected = isSelected,
+                    onClick = {
+                        val updated = if (isSelected) {
+                            selected - option
+                        } else {
+                            options.filter { it in selected || it == option }
+                        }
+                        onValueChange(updated.joinToString(", "))
+                    },
+                    label = {
+                        Text(
+                            text = if (isSelected) "✓ $option" else option,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = CardWhite,
+                        labelColor = InkDark,
+                        selectedContainerColor = BrandGreen2,
+                        selectedLabelColor = CardWhite,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = isSelected,
+                        borderColor = LineSand,
+                        selectedBorderColor = BrandGreen2,
+                    ),
+                )
+            }
+        }
+        if (selected.isEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Marca al menos una opción.",
+                color = DangerRed,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
