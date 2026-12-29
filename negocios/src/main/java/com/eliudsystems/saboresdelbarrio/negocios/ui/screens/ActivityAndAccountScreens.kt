@@ -86,77 +86,77 @@ fun ActivityScreen(
                 .padding(horizontal = 18.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-        Text("Pedidos", color = InkDark, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-        Text(
-            "Los pedidos llegan directo a tu WhatsApp. Aquí ves la actividad real de los últimos ${stats.days} días.",
-            color = MutedInk,
-            fontSize = 13.5.sp,
-            lineHeight = 20.sp,
-        )
+            Text("Pedidos", color = InkDark, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                "Los pedidos llegan directo a tu WhatsApp. Aquí ves la actividad real de los últimos ${stats.days} días.",
+                color = MutedInk,
+                fontSize = 13.5.sp,
+                lineHeight = 20.sp,
+            )
 
-        ActivityRowCard(
-            emoji = "🧾",
-            title = "Pedidos armados enviados",
-            value = stats.orderIntents.toString(),
-            description = "Clientes que seleccionaron platillos y abrieron tu WhatsApp con el pedido listo.",
-        )
-        ActivityRowCard(
-            emoji = "💬",
-            title = "Clics directos a WhatsApp",
-            value = stats.whatsappClicks.toString(),
-            description = "Total de toques a tus botones de WhatsApp desde el catálogo.",
-        )
-        ActivityRowCard(
-            emoji = "👀",
-            title = "Vistas de tu menú",
-            value = stats.detailViews.toString(),
-            description = "Vecinos que entraron a revisar tus precios, horario y platillos.",
-        )
+            ActivityRowCard(
+                emoji = "🧾",
+                title = "Pedidos armados enviados",
+                value = stats.orderIntents.toString(),
+                description = "Clientes que seleccionaron platillos y abrieron tu WhatsApp con el pedido listo.",
+            )
+            ActivityRowCard(
+                emoji = "💬",
+                title = "Clics directos a WhatsApp",
+                value = stats.whatsappClicks.toString(),
+                description = "Total de toques a tus botones de WhatsApp desde el catálogo.",
+            )
+            ActivityRowCard(
+                emoji = "👀",
+                title = "Vistas de tu menú",
+                value = stats.detailViews.toString(),
+                description = "Vecinos que entraron a revisar tus precios, horario y platillos.",
+            )
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(19.dp),
-            color = SoftGreen,
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(19.dp),
+                color = SoftGreen,
             ) {
-                Icon(
-                    imageVector = NegociosIcons.WhatsApp,
-                    contentDescription = null,
-                    tint = WhatsAppDark,
-                    modifier = Modifier.size(28.dp),
-                )
-                Column {
-                    Text(
-                        "Sin comisiones ni intermediarios",
-                        color = InkDark,
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = NegociosIcons.WhatsApp,
+                        contentDescription = null,
+                        tint = WhatsAppDark,
+                        modifier = Modifier.size(28.dp),
                     )
-                    Text(
-                        "Sabores del Barrio no almacena datos personales de tus clientes ni cobra por pedido.",
-                        color = MutedInk,
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                    )
+                    Column {
+                        Text(
+                            "Sin comisiones ni intermediarios",
+                            color = InkDark,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Text(
+                            "Sabores del Barrio no almacena datos personales de tus clientes ni cobra por pedido.",
+                            color = MutedInk,
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp,
+                        )
+                    }
                 }
             }
-        }
 
-        OutlinedButton(
-            onClick = onRefresh,
-            shape = RoundedCornerShape(15.dp),
-            border = BorderStroke(1.5.dp, LineSand),
-            contentPadding = PaddingValues(vertical = 14.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Actualizar contadores", color = InkDark, fontWeight = FontWeight.ExtraBold)
+            OutlinedButton(
+                onClick = onRefresh,
+                shape = RoundedCornerShape(15.dp),
+                border = BorderStroke(1.5.dp, LineSand),
+                contentPadding = PaddingValues(vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Actualizar contadores", color = InkDark, fontWeight = FontWeight.ExtraBold)
+            }
         }
     }
-}
 }
 
 @Composable
@@ -178,7 +178,10 @@ private fun ActivityRowCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(SoftSand),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(SoftSand),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(emoji, fontSize = 24.sp)
@@ -219,8 +222,16 @@ fun AccountScreen(
     var category by remember(restaurant?.id) { mutableStateOf(restaurant?.category.orEmpty()) }
     var address by remember(restaurant?.id) { mutableStateOf(restaurant?.address.orEmpty()) }
     var whatsapp by remember(restaurant?.id) { mutableStateOf(restaurant?.whatsapp.orEmpty()) }
-    var opensAt by remember(restaurant?.id) { mutableStateOf(restaurant?.opensAt?.take(5).orEmpty()) }
-    var closesAt by remember(restaurant?.id) { mutableStateOf(restaurant?.closesAt?.take(5).orEmpty()) }
+    var opensAt by remember(restaurant?.id) {
+        mutableStateOf(
+            restaurant?.opensAt?.take(5).orEmpty()
+        )
+    }
+    var closesAt by remember(restaurant?.id) {
+        mutableStateOf(
+            restaurant?.closesAt?.take(5).orEmpty()
+        )
+    }
     var days by remember(restaurant?.id) { mutableStateOf(restaurant?.days.orEmpty()) }
     var deliveryInfo by remember(restaurant?.id) { mutableStateOf(restaurant?.deliveryInfo.orEmpty()) }
     var paymentMethods by remember(restaurant?.id) { mutableStateOf(restaurant?.paymentMethods.orEmpty()) }
@@ -255,7 +266,7 @@ fun AccountScreen(
                 fontWeight = FontWeight.ExtraBold,
             )
             Text(
-                "Toca “Hacer portada” en la foto que quieras mostrar primero.",
+                "Toca Portada en la foto que quieras mostrar primero.",
                 color = MutedInk,
                 fontSize = 12.5.sp,
             )
@@ -300,21 +311,36 @@ fun AccountScreen(
                             TextButton(
                                 onClick = { onSetCoverPhoto(photo.id) },
                                 enabled = !state.isPhotoBusy,
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                            ) {
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp),
+                                ) {
                                 Text(
-                                    "Hacer portada",
+                                    "★ Portada",
                                     color = BrandGreen2,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                )
+                                    maxLines = 1,
+                                    )
                             }
+                        } else {
+                            Spacer(Modifier.height(36.dp))
                         }
                         TextButton(
                             onClick = { onDeletePhoto(photo.id) },
                             enabled = !state.isPhotoBusy,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                            contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.dp)
                         ) {
-                            Text("Eliminar", color = DangerRed, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Eliminar",
+                                color = DangerRed,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
@@ -328,7 +354,9 @@ fun AccountScreen(
                         enabled = !state.isPhotoBusy,
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.5.dp, BrandGreen2),
-                        modifier = Modifier.width(132.dp).height(96.dp),
+                        modifier = Modifier
+                            .width(132.dp)
+                            .height(96.dp),
                     ) {
                         if (state.isPhotoBusy) {
                             CircularProgressIndicator(
@@ -401,21 +429,68 @@ fun AccountScreen(
 
         if (restaurant != null) {
             BizInputField("Nombre del negocio", name, "Nombre", onValueChange = { name = it })
-            BizInputField("Categoría", category, "Tacos, Antojitos…", onValueChange = { category = it })
-            BizInputField("Descripción", description, "Describe tu menú", singleLine = false, onValueChange = { description = it })
+            BizInputField(
+                "Categoría",
+                category,
+                "Tacos, Antojitos…",
+                onValueChange = { category = it })
+            BizInputField(
+                "Descripción",
+                description,
+                "Describe tu menú",
+                singleLine = false,
+                onValueChange = { description = it })
             BizInputField("Dirección", address, "Calle y colonia", onValueChange = { address = it })
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BizInputField("Abre (HH:MM)", opensAt, "17:00", onValueChange = { opensAt = it }, modifier = Modifier.weight(1f))
-                BizInputField("Cierra (HH:MM)", closesAt, "23:00", onValueChange = { closesAt = it }, modifier = Modifier.weight(1f))
+                BizInputField(
+                    "Abre (HH:MM)",
+                    opensAt,
+                    "17:00",
+                    onValueChange = { opensAt = it },
+                    modifier = Modifier.weight(1f)
+                )
+                BizInputField(
+                    "Cierra (HH:MM)",
+                    closesAt,
+                    "23:00",
+                    onValueChange = { closesAt = it },
+                    modifier = Modifier.weight(1f)
+                )
             }
             BizInputField("Días", days, "Vie, Sáb, Dom", onValueChange = { days = it })
-            BizInputField("Entrega", deliveryInfo, "Envío gratis en colonia", onValueChange = { deliveryInfo = it })
-            BizInputField("Métodos de pago", paymentMethods, "Efectivo, Transferencia", onValueChange = { paymentMethods = it })
-            BizInputField("WhatsApp de pedidos", whatsapp, "55 1234 5678", keyboardType = KeyboardType.Phone, onValueChange = { whatsapp = it })
+            BizInputField(
+                "Entrega",
+                deliveryInfo,
+                "Envío gratis en colonia",
+                onValueChange = { deliveryInfo = it })
+            BizInputField(
+                "Métodos de pago",
+                paymentMethods,
+                "Efectivo, Transferencia",
+                onValueChange = { paymentMethods = it })
+            BizInputField(
+                "WhatsApp de pedidos",
+                whatsapp,
+                "55 1234 5678",
+                keyboardType = KeyboardType.Phone,
+                onValueChange = { whatsapp = it })
 
             Spacer(Modifier.height(4.dp))
             Button(
-                onClick = { onSave(name, description, category, address, whatsapp, opensAt, closesAt, days, deliveryInfo, paymentMethods) },
+                onClick = {
+                    onSave(
+                        name,
+                        description,
+                        category,
+                        address,
+                        whatsapp,
+                        opensAt,
+                        closesAt,
+                        days,
+                        deliveryInfo,
+                        paymentMethods
+                    )
+                },
                 enabled = !state.isBusy,
                 shape = RoundedCornerShape(15.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandGreen2),
@@ -433,7 +508,12 @@ fun AccountScreen(
             contentPadding = PaddingValues(vertical = 14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Cerrar sesión", color = DangerRed, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                "Cerrar sesión",
+                color = DangerRed,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
 
         Text(

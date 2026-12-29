@@ -492,8 +492,24 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
 
     fun setRestaurantCoverPhoto(photoId: Int) {
         val token = _uiState.value.token ?: return
+        val previous = _uiState.value.restaurant ?: return
+        val selected = previous.photoFiles.firstOrNull { it.id == photoId } ?: return
+
+        val reordered = (listOf(selected) + previous.photoFiles.filter { it.id != photoId })
+            .mapIndexed { index, photo -> photo.copy(position = index) }
+
+        // La etiqueta PORTADA se mueve de inmediato en pantalla.
+        _uiState.update {
+            it.copy(
+                isPhotoBusy = true,
+                restaurant = previous.copy(
+                    photoFiles = reordered,
+                    photos = reordered.map { photo -> photo.imageUrl },
+                ),
+            )
+        }
+
         viewModelScope.launch {
-            _uiState.update { it.copy(isPhotoBusy = true) }
             runCatching {
                 OwnerApiService.setRestaurantCoverPhoto(token, photoId)
                 OwnerApiService.getMyRestaurant(token)
@@ -506,9 +522,11 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                     )
                 }
             }.onFailure { err ->
+                // Si Django falla, regresa el orden anterior y muestra el error.
                 _uiState.update {
                     it.copy(
                         isPhotoBusy = false,
+                        restaurant = previous,
                         toastMessage = err.message ?: "No se pudo cambiar la portada",
                     )
                 }
