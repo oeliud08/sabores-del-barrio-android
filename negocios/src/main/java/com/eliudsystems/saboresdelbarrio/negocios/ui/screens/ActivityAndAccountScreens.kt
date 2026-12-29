@@ -538,19 +538,17 @@ fun AccountScreen(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BizInputField(
-                    "Abre (HH:MM)",
-                    opensAt,
-                    "17:00",
+                BizTimeField(
+                    label = "Abre",
+                    value = opensAt,
                     onValueChange = { opensAt = it },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
-                BizInputField(
-                    "Cierra (HH:MM)",
-                    closesAt,
-                    "23:00",
+                BizTimeField(
+                    label = "Cierra",
+                    value = closesAt,
                     onValueChange = { closesAt = it },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
             }
             BizInputField("Días", days, "Vie, Sáb, Dom", onValueChange = { days = it })
