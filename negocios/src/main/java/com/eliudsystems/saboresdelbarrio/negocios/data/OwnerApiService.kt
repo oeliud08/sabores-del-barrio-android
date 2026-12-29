@@ -257,6 +257,22 @@ object OwnerApiService {
                 if (u.isNotEmpty()) add(u)
             }
         }
+        val photoFilesArray = obj.optJSONArray("photo_files") ?: JSONArray()
+        val photoFiles = buildList {
+            for (i in 0 until photoFilesArray.length()) {
+                val photoObj = photoFilesArray.getJSONObject(i)
+                val imageUrl = photoObj.optString("image").trim()
+                if (imageUrl.isNotEmpty()) {
+                    add(
+                        OwnerPhoto(
+                            id = photoObj.optInt("id"),
+                            imageUrl = imageUrl,
+                            position = photoObj.optInt("position"),
+                        )
+                    )
+                }
+            }
+        }
         val menuArray = obj.optJSONArray("menu_items") ?: JSONArray()
         val menuItems = buildList {
             for (i in 0 until menuArray.length()) {
@@ -271,6 +287,7 @@ object OwnerApiService {
             address = obj.optString("address"),
             locationLabel = obj.optString("location_label"),
             photos = photos,
+            photoFiles = photoFiles,
             whatsapp = obj.optString("whatsapp"),
             email = obj.optString("email"),
             opensAt = obj.optString("opens_at"),

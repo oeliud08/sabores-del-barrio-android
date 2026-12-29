@@ -18,6 +18,11 @@ data class OwnerMenuItem(
     val isAvailable: Boolean,
     val isSoldOut: Boolean,
 )
+data class OwnerPhoto(
+    val id: Int,
+    val imageUrl: String,
+    val position: Int,
+)
 
 data class OwnerRestaurant(
     val id: Int,
@@ -27,6 +32,7 @@ data class OwnerRestaurant(
     val address: String,
     val locationLabel: String,
     val photos: List<String>,
+    val photoFiles: List<OwnerPhoto> = emptyList(),
     val whatsapp: String,
     val email: String,
     val opensAt: String,

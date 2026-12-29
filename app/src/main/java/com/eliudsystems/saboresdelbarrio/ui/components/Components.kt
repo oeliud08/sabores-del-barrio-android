@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,7 +95,7 @@ fun SaboresLogo(modifier: Modifier = Modifier) {
         )
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = CardWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)) {
+                withStyle(SpanStyle(color = BrandOrange2, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)) {
                     append("del ")
                 }
                 withStyle(SpanStyle(color = BrandOrange2, fontSize = 25.sp, fontWeight = FontWeight.Black)) {
