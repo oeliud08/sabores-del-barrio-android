@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +24,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +41,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import coil.compose.AsyncImage
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosIcons
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosUiState
@@ -190,6 +198,8 @@ fun AccountScreen(
         deliveryInfo: String,
         paymentMethods: String,
     ) -> Unit,
+    onUploadPhoto: (Uri) -> Unit,
+    onDeletePhoto: (Int) -> Unit,
     onLogout: () -> Unit,
 ) {
     val restaurant = state.restaurant
@@ -203,6 +213,11 @@ fun AccountScreen(
     var days by remember(restaurant?.id) { mutableStateOf(restaurant?.days.orEmpty()) }
     var deliveryInfo by remember(restaurant?.id) { mutableStateOf(restaurant?.deliveryInfo.orEmpty()) }
     var paymentMethods by remember(restaurant?.id) { mutableStateOf(restaurant?.paymentMethods.orEmpty()) }
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) onUploadPhoto(uri)
+    }
 
     Column(
         modifier = Modifier
@@ -220,17 +235,99 @@ fun AccountScreen(
             fontSize = 13.5.sp,
         )
 
-        if (restaurant?.coverPhoto != null) {
-            AsyncImage(
-                model = restaurant.coverPhoto,
-                contentDescription = restaurant.name,
-                contentScale = ContentScale.Crop,
+        if (restaurant != null) {
+            Text(
+                "Fotos del negocio (${restaurant.photoFiles.size}/3)",
+                color = InkDark,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+            Text(
+                "La primera foto es la portada que ven los vecinos.",
+                color = MutedInk,
+                fontSize = 12.5.sp,
+            )
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(170.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(SoftSand),
-            )
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                restaurant.photoFiles.sortedBy { it.position }.forEachIndexed { index, photo ->
+                    Column(
+                        modifier = Modifier.width(132.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box {
+                            AsyncImage(
+                                model = photo.imageUrl,
+                                contentDescription = "Foto ${index + 1} de ${restaurant.name}",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .width(132.dp)
+                                    .height(96.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(SoftSand),
+                            )
+                            if (index == 0) {
+                                Text(
+                                    "PORTADA",
+                                    color = CardWhite,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(7.dp)
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .background(BrandGreen2)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = { onDeletePhoto(photo.id) },
+                            enabled = !state.isPhotoBusy,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                        ) {
+                            Text("Eliminar", color = DangerRed, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                if (restaurant.photoFiles.size < 3) {
+                    OutlinedButton(
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
+                        enabled = !state.isPhotoBusy,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.5.dp, BrandGreen2),
+                        modifier = Modifier.width(132.dp).height(96.dp),
+                    ) {
+                        if (state.isPhotoBusy) {
+                            CircularProgressIndicator(
+                                color = BrandGreen2,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        } else {
+                            Text(
+                                "+ Subir foto",
+                                color = BrandGreen2,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+            if (state.isPhotoBusy) {
+                Text(
+                    "Procesando foto…",
+                    color = MutedInk,
+                    fontSize = 12.5.sp,
+                )
+            }
         }
 
         if (restaurant != null) {

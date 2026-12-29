@@ -91,6 +91,8 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                             onAddDish = vm::addDish,
                             onUpdateDish = vm::updateDish,
                             onDeleteDish = vm::deleteDish,
+                            onUploadDishPhoto = vm::uploadDishPhoto,
+                            onDeleteDishPhoto = vm::deleteDishPhoto,
                         )
                         BizScreen.PEDIDOS -> ActivityScreen(
                             state = state,
@@ -99,6 +101,8 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                         BizScreen.CUENTA -> AccountScreen(
                             state = state,
                             onSave = vm::updateRestaurant,
+                            onUploadPhoto = vm::uploadRestaurantPhoto,
+                            onDeletePhoto = vm::deleteRestaurantPhoto,
                             onLogout = vm::logout,
                         )
                         else -> DashboardScreen(

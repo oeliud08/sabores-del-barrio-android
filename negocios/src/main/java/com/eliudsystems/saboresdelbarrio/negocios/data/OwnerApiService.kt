@@ -192,6 +192,93 @@ object OwnerApiService {
         request("DELETE", "/restaurants/my/menu/$itemId/", token = token)
     }
 
+
+    suspend fun uploadRestaurantPhoto(
+        token: String,
+        imageBytes: ByteArray,
+        mimeType: String,
+        fileName: String,
+    ): OwnerPhoto {
+        val response = requestMultipart(
+            path = "/restaurants/my/photos/",
+            token = token,
+            imageBytes = imageBytes,
+            mimeType = mimeType,
+            fileName = fileName,
+        )
+        val json = JSONObject(response)
+        return OwnerPhoto(
+            id = json.optInt("id"),
+            imageUrl = json.optString("image"),
+            position = json.optInt("position"),
+        )
+    }
+
+    suspend fun deleteRestaurantPhoto(token: String, photoId: Int) {
+        request("DELETE", "/restaurants/my/photos/$photoId/", token = token)
+    }
+
+    suspend fun uploadMenuItemPhoto(
+        token: String,
+        itemId: Int,
+        imageBytes: ByteArray,
+        mimeType: String,
+        fileName: String,
+    ): OwnerMenuItem {
+        val response = requestMultipart(
+            path = "/restaurants/my/menu/$itemId/photo/",
+            token = token,
+            imageBytes = imageBytes,
+            mimeType = mimeType,
+            fileName = fileName,
+        )
+        return parseMenuItem(JSONObject(response))
+    }
+
+    suspend fun deleteMenuItemPhoto(token: String, itemId: Int) {
+        request("DELETE", "/restaurants/my/menu/$itemId/photo/", token = token)
+    }
+
+    private suspend fun requestMultipart(
+        path: String,
+        token: String,
+        imageBytes: ByteArray,
+        mimeType: String,
+        fileName: String,
+    ): String = withContext(Dispatchers.IO) {
+        val boundary = "SaboresBoundary${System.currentTimeMillis()}"
+        val safeFileName = fileName.replace("\"", "").ifBlank { "foto.jpg" }
+        val conn = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20_000
+            readTimeout = 30_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Authorization", "Token $token")
+            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        }
+        try {
+            conn.outputStream.use { out ->
+                val header = "--$boundary\r\n" +
+                    "Content-Disposition: form-data; name=\"image\"; filename=\"$safeFileName\"\r\n" +
+                    "Content-Type: $mimeType\r\n\r\n"
+                out.write(header.toByteArray(Charsets.UTF_8))
+                out.write(imageBytes)
+                out.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val (msg, errCode) = extractDrfError(text, code)
+                throw ApiException(message = msg, statusCode = code, code = errCode)
+            }
+            text
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     private suspend fun request(
         method: String,
         path: String,

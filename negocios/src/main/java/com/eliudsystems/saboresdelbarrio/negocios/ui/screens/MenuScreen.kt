@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -42,6 +43,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import coil.compose.AsyncImage
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerMenuItem
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosUiState
@@ -60,9 +65,11 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.WhatsAppGreen
 fun MenuScreen(
     state: NegociosUiState,
     onToggleSoldOut: (OwnerMenuItem) -> Unit,
-    onAddDish: (name: String, description: String, priceText: String, isDailySpecial: Boolean) -> Unit,
+    onAddDish: (name: String, description: String, priceText: String, isDailySpecial: Boolean, photoUri: Uri?) -> Unit,
     onUpdateDish: (OwnerMenuItem, String, String, String, Boolean, Boolean) -> Unit,
     onDeleteDish: (OwnerMenuItem) -> Unit,
+    onUploadDishPhoto: (OwnerMenuItem, Uri) -> Unit,
+    onDeleteDishPhoto: (OwnerMenuItem) -> Unit,
 ) {
     val restaurant = state.restaurant
     var newName by remember { mutableStateOf("") }
@@ -70,6 +77,12 @@ fun MenuScreen(
     var newPrice by remember { mutableStateOf("") }
     var newDaily by remember { mutableStateOf(false) }
     var editingDish by remember { mutableStateOf<OwnerMenuItem?>(null) }
+    var newPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    val newDishPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) newPhotoUri = uri
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -144,21 +157,64 @@ fun MenuScreen(
                         keyboardType = KeyboardType.Decimal,
                         onValueChange = { newPrice = it },
                     )
+                    if (newPhotoUri != null) {
+                        AsyncImage(
+                            model = newPhotoUri,
+                            contentDescription = "Foto del nuevo platillo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(150.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(SoftSand),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                newDishPhotoPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            },
+                            enabled = !state.isBusy && !state.isPhotoBusy,
+                            shape = RoundedCornerShape(13.dp),
+                            border = BorderStroke(1.5.dp, BrandOrange),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                if (newPhotoUri == null) "Subir foto" else "Cambiar foto",
+                                color = BrandOrange,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                        if (newPhotoUri != null) {
+                            TextButton(
+                                onClick = { newPhotoUri = null },
+                                enabled = !state.isBusy,
+                            ) {
+                                Text("Quitar", color = DangerRed, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = newDaily, onCheckedChange = { newDaily = it })
                         Text("Marcar como menú del día", color = InkDark, fontSize = 13.5.sp)
                     }
                     Button(
                         onClick = {
-                            onAddDish(newName, newDesc, newPrice, newDaily)
+                            onAddDish(newName, newDesc, newPrice, newDaily, newPhotoUri)
                             if (newName.isNotBlank() && newPrice.isNotBlank()) {
                                 newName = ""
                                 newDesc = ""
                                 newPrice = ""
                                 newDaily = false
+                                newPhotoUri = null
                             }
                         },
-                        enabled = !state.isBusy,
+                        enabled = !state.isBusy && !state.isPhotoBusy,
                         shape = RoundedCornerShape(15.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
                         contentPadding = PaddingValues(vertical = 15.dp),
@@ -181,6 +237,15 @@ fun MenuScreen(
             },
             onDelete = {
                 onDeleteDish(dish)
+                editingDish = null
+            },
+            isPhotoBusy = state.isPhotoBusy,
+            onUploadPhoto = { uri ->
+                onUploadDishPhoto(dish, uri)
+                editingDish = null
+            },
+            onDeletePhoto = {
+                onDeleteDishPhoto(dish)
                 editingDish = null
             },
         )
@@ -261,6 +326,9 @@ private fun EditDishDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, String, Boolean, Boolean) -> Unit,
     onDelete: () -> Unit,
+    isPhotoBusy: Boolean,
+    onUploadPhoto: (Uri) -> Unit,
+    onDeletePhoto: () -> Unit,
 ) {
     var name by remember { mutableStateOf(item.name) }
     var desc by remember { mutableStateOf(item.description) }
@@ -269,6 +337,11 @@ private fun EditDishDialog(
     }
     var daily by remember { mutableStateOf(item.isDailySpecial) }
     var soldOut by remember { mutableStateOf(item.isSoldOut) }
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) onUploadPhoto(uri)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -276,6 +349,56 @@ private fun EditDishDialog(
         title = { Text("Editar platillo", color = InkDark, fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (item.imageUrl != null) {
+                    AsyncImage(
+                        model = item.imageUrl,
+                        contentDescription = item.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(130.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(SoftSand),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
+                        enabled = !isPhotoBusy,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.5.dp, BrandOrange),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (isPhotoBusy) {
+                            CircularProgressIndicator(
+                                color = BrandOrange,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            Text(
+                                if (item.imageUrl == null) "Subir foto" else "Cambiar foto",
+                                color = BrandOrange,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                    }
+                    if (item.imageUrl != null) {
+                        TextButton(
+                            onClick = onDeletePhoto,
+                            enabled = !isPhotoBusy,
+                        ) {
+                            Text("Quitar foto", color = DangerRed, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 BizInputField("Nombre", name, "Nombre", onValueChange = { name = it })
                 BizInputField("Descripción", desc, "Opcional", onValueChange = { desc = it.take(120) })
                 BizInputField("Precio ($)", price, "0", keyboardType = KeyboardType.Decimal, onValueChange = { price = it })

@@ -1,6 +1,8 @@
 package com.eliudsystems.saboresdelbarrio.negocios.ui
 
 import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliudsystems.saboresdelbarrio.negocios.data.ApiException
@@ -13,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 // Pantallas de App Negocios (N1..N6 del prototipo UI/UX).
@@ -31,6 +35,7 @@ data class NegociosUiState(
     val username: String = "",
     val token: String? = null,
     val isBusy: Boolean = false,
+    val isPhotoBusy: Boolean = false,
     val isLoadingData: Boolean = false,
     val restaurant: OwnerRestaurant? = null,
     val needsRestaurantSetup: Boolean = false, // true cuando /restaurants/my/ devuelve 404
@@ -332,7 +337,7 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun addDish(name: String, description: String, priceText: String, isDailySpecial: Boolean) {
+    fun addDish(name: String, description: String, priceText: String, isDailySpecial: Boolean, photoUri: Uri? = null) {
         val token = _uiState.value.token ?: return
         val current = _uiState.value.restaurant ?: return
         val price = priceText.replace(",", ".").toDoubleOrNull()
@@ -343,13 +348,26 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true) }
             runCatching {
-                OwnerApiService.createMenuItem(token, name, description, price, isDailySpecial)
-            }.onSuccess { created ->
+                val created = OwnerApiService.createMenuItem(token, name, description, price, isDailySpecial)
+                if (photoUri == null) {
+                    created to null
+                } else {
+                    runCatching { uploadDishPhotoInternal(token, created.id, photoUri) }
+                        .fold(
+                            onSuccess = { updated -> updated to null },
+                            onFailure = { err -> created to (err.message ?: "No se pudo subir la foto") },
+                        )
+                }
+            }.onSuccess { (created, photoError) ->
                 _uiState.update {
                     it.copy(
                         isBusy = false,
                         restaurant = current.copy(menuItems = current.menuItems + created),
-                        toastMessage = "“${created.name}” agregado a tu menú",
+                        toastMessage = if (photoError == null) {
+                            "“${created.name}” agregado a tu menú"
+                        } else {
+                            "Platillo agregado, pero la foto falló: $photoError"
+                        },
                     )
                 }
             }.onFailure { err ->
@@ -409,6 +427,170 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                 showToast(err.message ?: "No se pudo eliminar")
             }
         }
+    }
+
+
+    fun uploadRestaurantPhoto(uri: Uri) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        if (current.photoFiles.size >= 3) {
+            showToast("Máximo 3 fotos por negocio")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPhotoBusy = true) }
+            runCatching {
+                val image = readImage(uri)
+                OwnerApiService.uploadRestaurantPhoto(token, image.bytes, image.mimeType, image.fileName)
+                OwnerApiService.getMyRestaurant(token)
+            }.onSuccess { updated ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        restaurant = updated,
+                        toastMessage = "Foto del negocio subida",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        toastMessage = err.message ?: "No se pudo subir la foto",
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteRestaurantPhoto(photoId: Int) {
+        val token = _uiState.value.token ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPhotoBusy = true) }
+            runCatching {
+                OwnerApiService.deleteRestaurantPhoto(token, photoId)
+                OwnerApiService.getMyRestaurant(token)
+            }.onSuccess { updated ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        restaurant = updated,
+                        toastMessage = "Foto eliminada",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        toastMessage = err.message ?: "No se pudo eliminar la foto",
+                    )
+                }
+            }
+        }
+    }
+
+    fun uploadDishPhoto(item: OwnerMenuItem, uri: Uri) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPhotoBusy = true) }
+            runCatching {
+                uploadDishPhotoInternal(token, item.id, uri)
+            }.onSuccess { updated ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        restaurant = current.copy(
+                            menuItems = current.menuItems.map { dish ->
+                                if (dish.id == updated.id) updated else dish
+                            },
+                        ),
+                        toastMessage = "Foto de “${updated.name}” actualizada",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        toastMessage = err.message ?: "No se pudo subir la foto",
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteDishPhoto(item: OwnerMenuItem) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPhotoBusy = true) }
+            runCatching {
+                OwnerApiService.deleteMenuItemPhoto(token, item.id)
+            }.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        restaurant = current.copy(
+                            menuItems = current.menuItems.map { dish ->
+                                if (dish.id == item.id) dish.copy(imageUrl = null) else dish
+                            },
+                        ),
+                        toastMessage = "Foto del platillo eliminada",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isPhotoBusy = false,
+                        toastMessage = err.message ?: "No se pudo eliminar la foto",
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun uploadDishPhotoInternal(
+        token: String,
+        itemId: Int,
+        uri: Uri,
+    ): OwnerMenuItem {
+        val image = readImage(uri)
+        return OwnerApiService.uploadMenuItemPhoto(
+            token = token,
+            itemId = itemId,
+            imageBytes = image.bytes,
+            mimeType = image.mimeType,
+            fileName = image.fileName,
+        )
+    }
+
+    private data class SelectedImage(
+        val bytes: ByteArray,
+        val mimeType: String,
+        val fileName: String,
+    )
+
+    private suspend fun readImage(uri: Uri): SelectedImage = withContext(Dispatchers.IO) {
+        val resolver = getApplication<Application>().contentResolver
+        val mimeType = resolver.getType(uri) ?: "image/jpeg"
+        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw IllegalStateException("No se pudo leer la imagen seleccionada")
+        var fileName: String? = null
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) fileName = cursor.getString(index)
+            }
+        }
+        val extension = when (mimeType) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+        SelectedImage(
+            bytes = bytes,
+            mimeType = mimeType,
+            fileName = fileName?.takeIf { it.isNotBlank() } ?: "foto.$extension",
+        )
     }
 
     fun showToast(message: String) {
