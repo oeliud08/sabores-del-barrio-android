@@ -59,6 +59,7 @@ import android.location.LocationManager
 import android.os.Build
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -381,10 +382,11 @@ fun AccountScreen(
                                     pendingDeletePhotoId = photo.id
                                 },
                         ) {
-                            Text(
-                                "🗑",
-                                color = DangerRed,
-                                fontSize = 18.sp,
+                            Icon(
+                                painter = painterResource(R.drawable.ic_delete),
+                                contentDescription = "Eliminar foto",
+                                tint = DangerRed,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
