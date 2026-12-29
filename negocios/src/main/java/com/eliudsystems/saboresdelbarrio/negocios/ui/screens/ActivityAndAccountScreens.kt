@@ -68,6 +68,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import coil.compose.AsyncImage
+import com.eliudsystems.saboresdelbarrio.negocios.R
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosIcons
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosUiState
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.AppBackground
