@@ -71,6 +71,63 @@ object OwnerApiService {
         )
     }
 
+    suspend fun getMyOrders(token: String): List<OwnerOrder> {
+        val response = request("GET", "/restaurants/my/orders/", token = token)
+        val array = JSONArray(response)
+        return buildList {
+            for (i in 0 until array.length()) {
+                add(parseOrder(array.getJSONObject(i)))
+            }
+        }
+    }
+
+    suspend fun updateOrderStatus(
+        token: String,
+        orderId: Int,
+        status: String,
+    ): OwnerOrder {
+        val body = JSONObject().apply { put("status", status) }
+        val response = request(
+            "PATCH",
+            "/restaurants/my/orders/$orderId/",
+            token = token,
+            body = body,
+        )
+        return parseOrder(JSONObject(response))
+    }
+
+    private fun parseOrder(json: JSONObject): OwnerOrder {
+        val itemsArray = json.optJSONArray("items") ?: JSONArray()
+        val items = buildList {
+            for (i in 0 until itemsArray.length()) {
+                val item = itemsArray.getJSONObject(i)
+                add(
+                    OwnerOrderItem(
+                        id = item.optInt("id"),
+                        name = item.optString("name"),
+                        unitPrice = item.optString("unit_price").toDoubleOrNull()
+                            ?: item.optDouble("unit_price", 0.0),
+                        quantity = item.optInt("quantity"),
+                        lineTotal = item.optString("line_total").toDoubleOrNull()
+                            ?: item.optDouble("line_total", 0.0),
+                    ),
+                )
+            }
+        }
+        return OwnerOrder(
+            id = json.optInt("id"),
+            customerName = json.optString("customer_name"),
+            note = json.optString("note"),
+            status = json.optString("status", "new"),
+            statusLabel = json.optString("status_label", "Nuevo"),
+            source = json.optString("source"),
+            total = json.optString("total").toDoubleOrNull()
+                ?: json.optDouble("total", 0.0),
+            items = items,
+            createdAt = json.optString("created_at"),
+        )
+    }
+
     // PATCH solo con is_open para no disparar el candado de ubicación del backend.
     suspend fun setRestaurantOpen(token: String, isOpen: Boolean): OwnerRestaurant {
         val body = JSONObject().apply { put("is_open", isOpen) }

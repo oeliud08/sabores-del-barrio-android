@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,10 +69,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import coil.compose.AsyncImage
+import com.eliudsystems.saboresdelbarrio.negocios.R
+import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerOrder
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosIcons
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosUiState
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.AppBackground
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.BrandGreen2
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.BrandOrange
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.CardWhite
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.DangerRed
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.InkDark
@@ -81,15 +85,22 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.SoftGreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.SoftSand
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.WhatsAppDark
 
-// N5 · Pedidos / Actividad real de WhatsApp (datos reales de /api/restaurants/my/stats/).
-// Sin datos falsos: el backend guarda contadores anónimos porque la venta se cierra en WhatsApp.
+// N5 · Pedidos reales + actividad de WhatsApp.
+// El pedido se guarda en Django y también se abre en WhatsApp.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityScreen(
     state: NegociosUiState,
     onRefresh: () -> Unit,
+    onUpdateOrderStatus: (Int, String) -> Unit,
 ) {
     val stats = state.stats
+    val activeOrders = state.orders.filter {
+        it.status in setOf("new", "preparing", "ready")
+    }
+    val finishedOrders = state.orders.filter {
+        it.status in setOf("delivered", "cancelled")
+    }
 
     PullToRefreshBox(
         isRefreshing = state.isLoadingData,
@@ -108,12 +119,69 @@ fun ActivityScreen(
         ) {
             Text("Pedidos", color = InkDark, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                "Los pedidos llegan directo a tu WhatsApp. Aquí ves la actividad real de los últimos ${stats.days} días.",
+                "Llegan aquí y también a tu WhatsApp. Sin comisiones.",
                 color = MutedInk,
                 fontSize = 13.5.sp,
                 lineHeight = 20.sp,
             )
 
+            if (activeOrders.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(19.dp),
+                    color = CardWhite,
+                    border = BorderStroke(1.dp, LineSand),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Text(
+                            "Sin pedidos activos",
+                            color = InkDark,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Text(
+                            "Cuando un vecino arme un pedido, aparecerá aquí para aceptarlo y prepararlo.",
+                            color = MutedInk,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                        )
+                    }
+                }
+            } else {
+                activeOrders.forEach { order ->
+                    OrderCard(
+                        order = order,
+                        isUpdating = state.updatingOrderId == order.id,
+                        onUpdateOrderStatus = onUpdateOrderStatus,
+                    )
+                }
+            }
+
+            if (finishedOrders.isNotEmpty()) {
+                Text(
+                    "Historial reciente",
+                    color = InkDark,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                finishedOrders.take(10).forEach { order ->
+                    OrderCard(
+                        order = order,
+                        isUpdating = state.updatingOrderId == order.id,
+                        onUpdateOrderStatus = onUpdateOrderStatus,
+                    )
+                }
+            }
+
+            Text(
+                "Actividad de los últimos ${stats.days} días",
+                color = InkDark,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
             ActivityRowCard(
                 emoji = "🧾",
                 title = "Pedidos armados enviados",
@@ -157,7 +225,7 @@ fun ActivityScreen(
                             fontWeight = FontWeight.ExtraBold,
                         )
                         Text(
-                            "Sabores del Barrio no almacena datos personales de tus clientes ni cobra por pedido.",
+                            "El pago sigue siendo directo con tu negocio. Sabores no cobra por pedido.",
                             color = MutedInk,
                             fontSize = 12.5.sp,
                             lineHeight = 18.sp,
@@ -173,7 +241,153 @@ fun ActivityScreen(
                 contentPadding = PaddingValues(vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Actualizar contadores", color = InkDark, fontWeight = FontWeight.ExtraBold)
+                Text("Actualizar pedidos", color = InkDark, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrderCard(
+    order: OwnerOrder,
+    isUpdating: Boolean,
+    onUpdateOrderStatus: (Int, String) -> Unit,
+) {
+    val nextStatus = when (order.status) {
+        "new" -> "preparing" to "Aceptar pedido"
+        "preparing" -> "ready" to "Marcar listo"
+        "ready" -> "delivered" to "Marcar entregado"
+        else -> null
+    }
+    val statusColor = when (order.status) {
+        "new" -> BrandOrange
+        "preparing" -> Color(0xFFB77900)
+        "ready", "delivered" -> BrandGreen2
+        else -> DangerRed
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(19.dp),
+        color = CardWhite,
+        border = BorderStroke(
+            if (order.status == "new") 2.dp else 1.dp,
+            if (order.status == "new") BrandOrange else LineSand,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "PEDIDO #${order.id}",
+                        color = BrandOrange,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Text(
+                        order.customerName.ifBlank { "Cliente de Sabores" },
+                        color = InkDark,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+                Text(
+                    order.createdAt.replace("T", " ").take(16),
+                    color = MutedInk,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            order.items.forEach { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "${item.quantity} × ${item.name}",
+                        color = InkDark,
+                        fontSize = 13.5.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "$${"%.2f".format(Locale.US, item.lineTotal)}",
+                        color = MutedInk,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
+            if (order.note.isNotBlank()) {
+                Text(
+                    "Nota: ${order.note}",
+                    color = MutedInk,
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    order.statusLabel,
+                    color = statusColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(statusColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+                Text(
+                    "$${"%.2f".format(Locale.US, order.total)}",
+                    color = BrandGreen2,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+
+            if (nextStatus != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Button(
+                        onClick = { onUpdateOrderStatus(order.id, nextStatus.first) },
+                        enabled = !isUpdating,
+                        shape = RoundedCornerShape(13.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (order.status == "new") WhatsAppDark else BrandOrange,
+                            contentColor = CardWhite,
+                        ),
+                        modifier = Modifier.weight(1.4f),
+                    ) {
+                        Text(
+                            if (isUpdating) "Guardando…" else nextStatus.second,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { onUpdateOrderStatus(order.id, "cancelled") },
+                        enabled = !isUpdating,
+                        shape = RoundedCornerShape(13.dp),
+                        border = BorderStroke(1.dp, LineSand),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Cancelar", color = DangerRed, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }

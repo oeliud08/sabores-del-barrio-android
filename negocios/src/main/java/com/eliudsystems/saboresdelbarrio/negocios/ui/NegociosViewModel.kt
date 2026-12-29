@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.eliudsystems.saboresdelbarrio.negocios.data.ApiException
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerApiService
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerMenuItem
+import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerOrder
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerRestaurant
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerStats
 import com.eliudsystems.saboresdelbarrio.negocios.data.SessionStorage
@@ -40,6 +41,8 @@ data class NegociosUiState(
     val restaurant: OwnerRestaurant? = null,
     val needsRestaurantSetup: Boolean = false, // true cuando /restaurants/my/ devuelve 404
     val stats: OwnerStats = OwnerStats(),
+    val orders: List<OwnerOrder> = emptyList(),
+    val updatingOrderId: Int? = null,
     val authError: String? = null,
     val unverifiedEmail: String? = null,       // para mostrar botón "Reenviar enlace"
     val registerSuccessMessage: String? = null,
@@ -165,12 +168,15 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                 OwnerApiService.getMyRestaurant(token)
             }.onSuccess { restaurant ->
                 val stats = runCatching { OwnerApiService.getMyStats(token) }.getOrDefault(OwnerStats())
+                val orders = runCatching { OwnerApiService.getMyOrders(token) }
+                    .getOrDefault(_uiState.value.orders)
                 _uiState.update {
                     it.copy(
                         isLoadingData = false,
                         restaurant = restaurant,
                         needsRestaurantSetup = false,
                         stats = stats,
+                        orders = orders,
                         toastMessage = if (showToast) "Actualizado" else it.toastMessage,
                     )
                 }
@@ -191,6 +197,33 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                             toastMessage = err.message ?: "Error al cargar tu negocio",
                         )
                     }
+                }
+            }
+        }
+    }
+
+    fun updateOrderStatus(orderId: Int, status: String) {
+        val token = _uiState.value.token ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(updatingOrderId = orderId) }
+            runCatching {
+                OwnerApiService.updateOrderStatus(token, orderId, status)
+            }.onSuccess { updated ->
+                _uiState.update { state ->
+                    state.copy(
+                        updatingOrderId = null,
+                        orders = state.orders.map { order ->
+                            if (order.id == updated.id) updated else order
+                        },
+                        toastMessage = "Pedido #${updated.id}: ${updated.statusLabel}",
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        updatingOrderId = null,
+                        toastMessage = err.message ?: "No se pudo actualizar el pedido",
+                    )
                 }
             }
         }
