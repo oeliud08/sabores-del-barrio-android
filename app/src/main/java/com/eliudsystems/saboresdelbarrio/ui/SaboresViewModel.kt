@@ -383,10 +383,18 @@ class SaboresViewModel(application: Application) : AndroidViewModel(application)
             )
         }
 
-        // Enviamos estadísticas anónimas al Panel del restaurante en segundo plano.
+        // Guardamos el pedido real para la bandeja Pedidos del negocio.
+        // Django registra las estadísticas del Panel al crearlo.
+        val orderCustomerName = state.customerName
+        val orderNote = state.orderNote
         viewModelScope.launch {
             ApiService.trackEvent(restaurant.id, "whatsapp_click")
-            ApiService.trackEvent(restaurant.id, "order_intent", items)
+            ApiService.createOrder(
+                restaurantId = restaurant.id,
+                items = items,
+                customerName = orderCustomerName,
+                note = orderNote,
+            )
         }
 
         return restaurant to message

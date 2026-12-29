@@ -79,6 +79,55 @@ object ApiService {
         }
     }
 
+    // Crea el pedido real en Django justo antes de abrir WhatsApp.
+    // Así el restaurante lo recibe en WhatsApp y también en Pedidos.
+    suspend fun createOrder(
+        restaurantId: Int,
+        items: List<CartItem>,
+        customerName: String,
+        note: String,
+    ): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val payload = JSONObject().apply {
+                put("source", "android")
+                put("customer_name", customerName.trim())
+                put("note", note.trim())
+                put(
+                    "items",
+                    JSONArray().apply {
+                        items.forEach { cartItem ->
+                            put(
+                                JSONObject().apply {
+                                    put("menu_item_id", cartItem.item.id)
+                                    put("quantity", cartItem.quantity)
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+            val connection = (
+                URL("$BASE_URL/restaurants/$restaurantId/orders/")
+                    .openConnection() as HttpURLConnection
+                ).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 8_000
+                readTimeout = 8_000
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                connection.outputStream.bufferedWriter().use { writer ->
+                    writer.write(payload.toString())
+                }
+                connection.responseCode in 200..299
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(false)
+    }
+
     // Convierte el JSON del backend en objetos Kotlin seguros.
     private fun parseRestaurants(array: JSONArray): List<Restaurant> {
         val result = mutableListOf<Restaurant>()

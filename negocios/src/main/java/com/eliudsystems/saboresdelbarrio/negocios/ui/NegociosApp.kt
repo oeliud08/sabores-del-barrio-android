@@ -97,6 +97,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                         BizScreen.PEDIDOS -> ActivityScreen(
                             state = state,
                             onRefresh = { vm.loadOwnerData(showToast = true) },
+                            onUpdateOrderStatus = vm::updateOrderStatus,
                         )
                         BizScreen.CUENTA -> AccountScreen(
                             state = state,

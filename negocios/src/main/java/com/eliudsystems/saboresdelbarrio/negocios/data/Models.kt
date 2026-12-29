@@ -62,6 +62,26 @@ data class OwnerStats(
     val topDish: TopDish? = null,
 )
 
+data class OwnerOrderItem(
+    val id: Int,
+    val name: String,
+    val unitPrice: Double,
+    val quantity: Int,
+    val lineTotal: Double,
+)
+
+data class OwnerOrder(
+    val id: Int,
+    val customerName: String,
+    val note: String,
+    val status: String,
+    val statusLabel: String,
+    val source: String,
+    val total: Double,
+    val items: List<OwnerOrderItem>,
+    val createdAt: String,
+)
+
 // Error HTTP tipado para distinguir casos como 404 (aún sin negocio) o correo sin verificar.
 class ApiException(
     override val message: String,
