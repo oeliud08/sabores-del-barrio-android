@@ -117,6 +117,9 @@ object OwnerApiService {
         return OwnerOrder(
             id = json.optInt("id"),
             customerName = json.optString("customer_name"),
+            customerWhatsapp = json.optString("customer_whatsapp"),
+            fulfillment = json.optString("fulfillment", "pickup"),
+            deliveryAddress = json.optString("delivery_address"),
             note = json.optString("note"),
             status = json.optString("status", "new"),
             statusLabel = json.optString("status_label", "Nuevo"),

@@ -67,6 +67,9 @@ fun CartScreen(
     onQuantityChange: (Int, MenuItem, Int) -> Unit,
     onNoteChange: (String) -> Unit,
     onCustomerNameChange: (String) -> Unit,
+    onCustomerWhatsappChange: (String) -> Unit,
+    onFulfillmentChange: (String) -> Unit,
+    onDeliveryAddressChange: (String) -> Unit,
     onSendOrderClick: () -> Unit,
 ) {
     val restaurant = state.cartRestaurant
@@ -179,12 +182,65 @@ fun CartScreen(
                     placeholder = "Ej. Sin cebolla, salsa aparte…",
                     onValueChange = onNoteChange,
                 )
+                Text(
+                    text = "¿Quién pide?",
+                    color = InkDark,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Text(
+                    text = "Sin cuenta ni contraseña. Solo para este pedido.",
+                    color = MutedInk,
+                    fontSize = 12.5.sp,
+                )
                 FormField(
-                    label = "Tu nombre y calle (opcional)",
+                    label = "Tu nombre",
                     value = state.customerName,
-                    placeholder = "Ej. Eliud, Privada Roble 12",
+                    placeholder = "Ej. Eliud",
                     onValueChange = onCustomerNameChange,
                 )
+                FormField(
+                    label = "Tu WhatsApp",
+                    value = state.customerWhatsapp,
+                    placeholder = "222 123 4567",
+                    onValueChange = onCustomerWhatsappChange,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    listOf(
+                        "pickup" to "Recoger en tienda",
+                        "delivery" to "Entrega a domicilio",
+                    ).forEach { (value, label) ->
+                        val selected = state.fulfillment == value
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onFulfillmentChange(value) },
+                            shape = RoundedCornerShape(13.dp),
+                            color = if (selected) WhatsAppDark else CardWhite,
+                            border = BorderStroke(1.dp, if (selected) WhatsAppDark else LineSand),
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (selected) CardWhite else InkDark,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 13.dp),
+                            )
+                        }
+                    }
+                }
+                if (state.fulfillment == "delivery") {
+                    FormField(
+                        label = "Dirección de entrega",
+                        value = state.deliveryAddress,
+                        placeholder = "Calle, número y referencia",
+                        onValueChange = onDeliveryAddressChange,
+                    )
+                }
             }
         }
 

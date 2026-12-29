@@ -83,24 +83,28 @@ object FormatUtils {
         total: Double,
         note: String,
         customerName: String,
+        orderId: Int? = null,
+        fulfillment: String = "pickup",
+        deliveryAddress: String = "",
     ): String {
         val lines = mutableListOf(
-            "Hola ${restaurant.name}, quiero pedir:",
-            "",
+            "Hola ${restaurant.name}, soy ${customerName.trim()}.",
         )
+        if (orderId != null) lines += "Pedido Sabores #$orderId"
+        lines += "Quiero pedir:"
+        lines += ""
         items.forEach { cartItem ->
             lines += "• ${cartItem.quantity}× ${cartItem.item.name} — ${money(cartItem.lineTotal)}"
         }
         lines += ""
         lines += "Total: ${money(total)}"
-        if (restaurant.deliveryInfo.isNotBlank()) {
-            lines += "Entrega: ${restaurant.deliveryInfo}"
+        lines += if (fulfillment == "delivery") {
+            "Entrega a domicilio: ${deliveryAddress.trim()}"
+        } else {
+            "Recoger en tienda"
         }
         if (note.isNotBlank()) {
             lines += "Nota: ${note.trim()}"
-        }
-        if (customerName.isNotBlank()) {
-            lines += "Soy ${customerName.trim()}"
         }
         lines += ""
         lines += "Pedido desde Sabores del Barrio"

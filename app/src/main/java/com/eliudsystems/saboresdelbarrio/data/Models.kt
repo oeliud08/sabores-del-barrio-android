@@ -74,3 +74,11 @@ data class OrderRecord(
     val total: Double,
     val createdAtMillis: Long,
 )
+
+
+data class GuestProfile(
+    val name: String = "",
+    val whatsapp: String = "",
+    val fulfillment: String = "pickup",
+    val address: String = "",
+)

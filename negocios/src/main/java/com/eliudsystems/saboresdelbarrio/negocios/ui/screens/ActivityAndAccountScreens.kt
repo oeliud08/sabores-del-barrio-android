@@ -53,6 +53,8 @@ import android.net.Uri
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
@@ -326,6 +328,24 @@ private fun OrderCard(
                 }
             }
 
+            if (order.customerWhatsapp.isNotBlank()) {
+                Text(
+                    "WhatsApp: ${order.customerWhatsapp}",
+                    color = MutedInk,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Text(
+                if (order.fulfillment == "delivery") {
+                    "Entrega a domicilio: ${order.deliveryAddress}"
+                } else {
+                    "Recoger en tienda"
+                },
+                color = MutedInk,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+            )
             if (order.note.isNotBlank()) {
                 Text(
                     "Nota: ${order.note}",
@@ -356,6 +376,34 @@ private fun OrderCard(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
+            }
+
+            if (order.customerWhatsapp.isNotBlank()) {
+                val context = LocalContext.current
+                OutlinedButton(
+                    onClick = {
+                        val digits = order.customerWhatsapp.filter { it.isDigit() }
+                        val phone = if (digits.length == 10) "52$digits" else digits
+                        val message = Uri.encode(
+                            "Hola ${order.customerName}, soy de tu pedido Sabores #${order.id}.",
+                        )
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://wa.me/$phone?text=$message"),
+                            ),
+                        )
+                    },
+                    shape = RoundedCornerShape(13.dp),
+                    border = BorderStroke(1.dp, WhatsAppDark),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        "WhatsApp del cliente",
+                        color = WhatsAppDark,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
             }
 
             if (nextStatus != null) {

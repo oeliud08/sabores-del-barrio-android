@@ -73,6 +73,9 @@ data class OwnerOrderItem(
 data class OwnerOrder(
     val id: Int,
     val customerName: String,
+    val customerWhatsapp: String = "",
+    val fulfillment: String = "pickup",
+    val deliveryAddress: String = "",
     val note: String,
     val status: String,
     val statusLabel: String,

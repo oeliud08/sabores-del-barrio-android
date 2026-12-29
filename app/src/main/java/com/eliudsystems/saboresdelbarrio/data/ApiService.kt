@@ -85,12 +85,18 @@ object ApiService {
         restaurantId: Int,
         items: List<CartItem>,
         customerName: String,
+        customerWhatsapp: String,
+        fulfillment: String,
+        deliveryAddress: String,
         note: String,
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): Int? = withContext(Dispatchers.IO) {
         runCatching {
             val payload = JSONObject().apply {
                 put("source", "android")
                 put("customer_name", customerName.trim())
+                put("customer_whatsapp", customerWhatsapp.trim())
+                put("fulfillment", fulfillment)
+                put("delivery_address", deliveryAddress.trim())
                 put("note", note.trim())
                 put(
                     "items",
@@ -121,11 +127,14 @@ object ApiService {
                 connection.outputStream.bufferedWriter().use { writer ->
                     writer.write(payload.toString())
                 }
-                connection.responseCode in 200..299
+                val code = connection.responseCode
+                if (code !in 200..299) return@runCatching null
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                JSONObject(body).optInt("id").takeIf { it > 0 }
             } finally {
                 connection.disconnect()
             }
-        }.getOrDefault(false)
+        }.getOrNull()
     }
 
     // Convierte el JSON del backend en objetos Kotlin seguros.
