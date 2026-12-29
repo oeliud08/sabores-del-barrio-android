@@ -54,7 +54,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
@@ -64,6 +63,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +96,7 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.WhatsAppDark
 fun ActivityScreen(
     state: NegociosUiState,
     onRefresh: () -> Unit,
-    onUpdateOrderStatus: (Int, String) -> Unit,
+    onUpdateOrderStatus: (Int, String, (OwnerOrder) -> Unit) -> Unit,
 ) {
     val stats = state.stats
     val activeOrders = state.orders.filter {
@@ -249,11 +251,34 @@ fun ActivityScreen(
     }
 }
 
+private fun openCustomerWhatsApp(
+    context: Context,
+    order: OwnerOrder,
+    message: String,
+) {
+    val digits = order.customerWhatsapp.filter { it.isDigit() }
+    val phone = if (digits.length == 10) "52$digits" else digits
+    context.startActivity(
+        Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://wa.me/$phone?text=${Uri.encode(message)}"),
+        ),
+    )
+}
+
+private fun formatOrderDateTime(raw: String): String {
+    return runCatching {
+        OffsetDateTime.parse(raw)
+            .atZoneSameInstant(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+    }.getOrDefault(raw.replace("T", " ").take(16))
+}
+
 @Composable
 private fun OrderCard(
     order: OwnerOrder,
     isUpdating: Boolean,
-    onUpdateOrderStatus: (Int, String) -> Unit,
+    onUpdateOrderStatus: (Int, String, (OwnerOrder) -> Unit) -> Unit,
 ) {
     val nextStatus = when (order.status) {
         "new" -> "preparing" to "Aceptar pedido"
@@ -301,7 +326,7 @@ private fun OrderCard(
                     )
                 }
                 Text(
-                    order.createdAt.replace("T", " ").take(16),
+                    formatOrderDateTime(order.createdAt),
                     color = MutedInk,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -378,20 +403,14 @@ private fun OrderCard(
                 )
             }
 
-            if (order.customerWhatsapp.isNotBlank()) {
+            if (order.customerWhatsapp.isNotBlank() && order.status !in setOf("delivered", "cancelled")) {
                 val context = LocalContext.current
                 OutlinedButton(
                     onClick = {
-                        val digits = order.customerWhatsapp.filter { it.isDigit() }
-                        val phone = if (digits.length == 10) "52$digits" else digits
-                        val message = Uri.encode(
+                        openCustomerWhatsApp(
+                            context,
+                            order,
                             "Hola ${order.customerName}, soy de tu pedido Sabores #${order.id}.",
-                        )
-                        context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://wa.me/$phone?text=$message"),
-                            ),
                         )
                     },
                     shape = RoundedCornerShape(13.dp),
@@ -411,8 +430,24 @@ private fun OrderCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
+                    val context = LocalContext.current
                     Button(
-                        onClick = { onUpdateOrderStatus(order.id, nextStatus.first) },
+                        onClick = {
+                            onUpdateOrderStatus(order.id, nextStatus.first) { updated ->
+                                val message = when (updated.status) {
+                                    "preparing" ->
+                                        "Hola ${updated.customerName}, tu pedido Sabores #${updated.id} fue aceptado y ya lo estamos preparando."
+                                    "ready" ->
+                                        "Hola ${updated.customerName}, tu pedido Sabores #${updated.id} está listo."
+                                    "delivered" ->
+                                        "Hola ${updated.customerName}, tu pedido Sabores #${updated.id} fue entregado. Gracias por tu preferencia."
+                                    else -> null
+                                }
+                                if (message != null && updated.customerWhatsapp.isNotBlank()) {
+                                    openCustomerWhatsApp(context, updated, message)
+                                }
+                            }
+                        },
                         enabled = !isUpdating,
                         shape = RoundedCornerShape(13.dp),
                         colors = ButtonDefaults.buttonColors(
@@ -427,7 +462,7 @@ private fun OrderCard(
                         )
                     }
                     OutlinedButton(
-                        onClick = { onUpdateOrderStatus(order.id, "cancelled") },
+                        onClick = { onUpdateOrderStatus(order.id, "cancelled") {} },
                         enabled = !isUpdating,
                         shape = RoundedCornerShape(13.dp),
                         border = BorderStroke(1.dp, LineSand),
