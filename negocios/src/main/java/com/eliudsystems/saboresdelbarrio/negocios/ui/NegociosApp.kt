@@ -18,6 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -39,6 +45,7 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.DashboardScreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.LoginScreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.MenuScreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.RegisterScreen
+import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.SettingsScreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.AppBackground
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.BrandGreen2
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.BrandOrange
@@ -109,6 +116,9 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                             onSetCoverPhoto = vm::setRestaurantCoverPhoto,
                             onLogout = vm::logout,
                         )
+                        BizScreen.SETTINGS -> SettingsScreen(
+
+                        )
                         else -> DashboardScreen(
                             state = state,
                             onToggleOpen = vm::toggleStoreOpen,
@@ -116,6 +126,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                             onNavigate = vm::navigateTo,
                             onCreateRestaurant = vm::createRestaurant,
                         )
+
                     }
                 }
 
@@ -157,10 +168,11 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
 @Composable
 private fun BizBottomNavBar(active: BizScreen, onSelect: (BizScreen) -> Unit) {
     val tabs = listOf(
-        Triple(BizScreen.PANEL, "Panel", NegociosIcons.Chart),
-        Triple(BizScreen.MENU, "Menú", NegociosIcons.MenuList),
-        Triple(BizScreen.PEDIDOS, "Pedidos", NegociosIcons.Receipt),
-        Triple(BizScreen.CUENTA, "Mi negocio", NegociosIcons.Store),
+        Triple(BizScreen.PANEL, "Panel", Icons.Default.BarChart),
+        Triple(BizScreen.MENU, "Menú", Icons.Default.RestaurantMenu),
+        Triple(BizScreen.PEDIDOS, "Pedidos", Icons.AutoMirrored.Filled.ReceiptLong),
+        Triple(BizScreen.CUENTA, "Mi negocio", Icons.Default.Storefront),
+        Triple(BizScreen.SETTINGS, "Settings", Icons.Default.Settings),
     )
     Column(
         modifier = Modifier
@@ -170,7 +182,7 @@ private fun BizBottomNavBar(active: BizScreen, onSelect: (BizScreen) -> Unit) {
     ) {
         HorizontalDivider(color = LineSand, thickness = 1.dp)
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             tabs.forEach { (tab, label, icon) ->
@@ -198,7 +210,7 @@ private fun BizBottomNavBar(active: BizScreen, onSelect: (BizScreen) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(23.dp))
-                        Text(label, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }

@@ -50,6 +50,24 @@ object NegociosIcons {
         }
     }
 
+    val Settings: ImageVector by lazy {
+        strokeIcon("Settings") {
+            moveTo(12f, 9f)
+            arcTo(3f, 3f, 0f, true, true, 12f, 15f)
+            arcTo(3f, 3f, 0f, true, true, 12f, 9f)
+
+            moveTo(12f, 3f); lineTo(12f, 5.5f)
+            moveTo(12f, 18.5f); lineTo(12f, 21f)
+            moveTo(3f, 12f); lineTo(5.5f, 12f)
+            moveTo(18.5f, 12f); lineTo(21f, 12f)
+
+            moveTo(5.6f, 5.6f); lineTo(7.4f, 7.4f)
+            moveTo(16.6f, 16.6f); lineTo(18.4f, 18.4f)
+            moveTo(18.4f, 5.6f); lineTo(16.6f, 7.4f)
+            moveTo(7.4f, 16.6f); lineTo(5.6f, 18.4f)
+        }
+    }
+
     val Refresh: ImageVector by lazy {
         strokeIcon("Refresh") {
             moveTo(20f, 12f)

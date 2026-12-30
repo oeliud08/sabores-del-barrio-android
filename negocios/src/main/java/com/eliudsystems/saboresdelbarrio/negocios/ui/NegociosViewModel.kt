@@ -30,6 +30,8 @@ enum class BizScreen {
     MENU,       // N4 · Mi menú
     PEDIDOS,    // N5 · Actividad / Pedidos por WhatsApp
     CUENTA,     // N6 · Mi negocio
+
+    SETTINGS,   // N7 · Configuración - notificaciones
 }
 
 data class NegociosUiState(
