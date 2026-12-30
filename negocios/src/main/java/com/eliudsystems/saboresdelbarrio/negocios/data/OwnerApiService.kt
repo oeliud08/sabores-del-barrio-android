@@ -40,6 +40,17 @@ object OwnerApiService {
         )
     }
 
+    suspend fun requestPasswordReset(email: String): String {
+        val body = JSONObject().apply {
+            put("email", email.trim())
+        }
+        val response = request("POST", "/accounts/password-reset/request/", body = body)
+        return response.optString(
+            "message",
+            "Si el correo está registrado, te enviamos un enlace de recuperación.",
+        )
+    }
+
     suspend fun resendVerification(email: String): String {
         val body = JSONObject().apply {
             put("email", email.trim().lowercase())

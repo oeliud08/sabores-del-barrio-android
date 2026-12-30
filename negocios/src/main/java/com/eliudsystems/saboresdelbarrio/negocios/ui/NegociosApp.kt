@@ -71,6 +71,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                     state = state,
                     onLogin = vm::login,
                     onResendVerification = vm::resendVerification,
+                    onRequestPasswordReset = vm::requestPasswordReset,
                     onGoToRegister = { vm.navigateTo(BizScreen.REGISTRO) },
                 )
             }

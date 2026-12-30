@@ -46,6 +46,7 @@ data class NegociosUiState(
     val authError: String? = null,
     val unverifiedEmail: String? = null,       // para mostrar botón "Reenviar enlace"
     val registerSuccessMessage: String? = null,
+    val authNotice: String? = null,
     val toastMessage: String? = null,
 )
 
@@ -72,7 +73,7 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun navigateTo(screen: BizScreen) {
-        _uiState.update { it.copy(screen = screen, authError = null, registerSuccessMessage = null) }
+        _uiState.update { it.copy(screen = screen, authError = null, authNotice = null, registerSuccessMessage = null) }
     }
 
     fun login(email: String, password: String) {
@@ -133,6 +134,30 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                     it.copy(
                         isBusy = false,
                         authError = err.message ?: "No se pudo crear la cuenta.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun requestPasswordReset(email: String) {
+        if (email.isBlank()) {
+            _uiState.update {
+                it.copy(authError = "Escribe el correo de tu negocio para recuperar tu contraseña.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, authError = null, authNotice = null) }
+            runCatching {
+                OwnerApiService.requestPasswordReset(email)
+            }.onSuccess { message ->
+                _uiState.update { it.copy(isBusy = false, authNotice = message) }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        authError = err.message ?: "No se pudo enviar el enlace de recuperación.",
                     )
                 }
             }
