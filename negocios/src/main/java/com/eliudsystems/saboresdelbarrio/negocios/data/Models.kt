@@ -18,6 +18,21 @@ data class OwnerMenuItem(
     val isAvailable: Boolean,
     val isSoldOut: Boolean,
 )
+data class ImportedDishDraft(
+    val id: Int,
+    val name: String,
+    val description: String = "",
+    val priceText: String,
+    val selected: Boolean = true,
+    val warning: String? = null,
+)
+
+data class MenuImportResult(
+    val createdCount: Int,
+    val skippedCount: Int,
+    val items: List<OwnerMenuItem>,
+)
+
 data class OwnerPhoto(
     val id: Int,
     val imageUrl: String,

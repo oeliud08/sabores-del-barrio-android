@@ -48,9 +48,12 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import coil.compose.AsyncImage
+import com.eliudsystems.saboresdelbarrio.negocios.data.ImportedDishDraft
+import com.eliudsystems.saboresdelbarrio.negocios.data.MenuImportResult
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerMenuItem
 import com.eliudsystems.saboresdelbarrio.negocios.ui.NegociosUiState
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.AppBackground
+import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.BrandGreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.BrandOrange
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.CardWhite
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.DangerRed
@@ -70,6 +73,7 @@ fun MenuScreen(
     onDeleteDish: (OwnerMenuItem) -> Unit,
     onUploadDishPhoto: (OwnerMenuItem, Uri) -> Unit,
     onDeleteDishPhoto: (OwnerMenuItem) -> Unit,
+    onImportMenu: (List<ImportedDishDraft>, (MenuImportResult?) -> Unit) -> Unit,
 ) {
     val restaurant = state.restaurant
     var newName by remember { mutableStateOf("") }
@@ -78,10 +82,21 @@ fun MenuScreen(
     var newDaily by remember { mutableStateOf(false) }
     var editingDish by remember { mutableStateOf<OwnerMenuItem?>(null) }
     var newPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var showMenuImport by remember { mutableStateOf(false) }
     val newDishPhotoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri != null) newPhotoUri = uri
+    }
+
+    if (showMenuImport) {
+        MenuImportScreen(
+            existingItems = restaurant?.menuItems.orEmpty(),
+            isBusy = state.isBusy,
+            onImport = onImportMenu,
+            onClose = { showMenuImport = false },
+        )
+        return
     }
 
     LazyColumn(
@@ -105,11 +120,51 @@ fun MenuScreen(
             }
         }
 
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = BrandGreen,
+            ) {
+                Column(
+                    modifier = Modifier.padding(17.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Text(
+                        "¿Ya tienes tu menú impreso?",
+                        color = CardWhite,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Text(
+                        "Tómale una foto y detectamos platillos y precios para que solo los revises.",
+                        color = Color(0xFFD8EADF),
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                    Button(
+                        onClick = { showMenuImport = true },
+                        enabled = restaurant != null && !state.isBusy,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
+                        contentPadding = PaddingValues(vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            "Importar menú desde foto",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                    }
+                }
+            }
+        }
+
         val items = restaurant?.menuItems.orEmpty()
         if (items.isEmpty()) {
             item {
                 Text(
-                    "Todavía no tienes platillos. Agrega el primero abajo.",
+                    "Todavía no tienes platillos. Importa tu menú desde una foto o agrega el primero abajo.",
                     color = MutedInk,
                     fontSize = 13.5.sp,
                     modifier = Modifier.padding(vertical = 12.dp),

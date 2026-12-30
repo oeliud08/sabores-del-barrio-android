@@ -45,7 +45,7 @@ object OwnerApiService {
             put("email", email.trim())
         }
         val response = request("POST", "/accounts/password-reset/request/", body = body)
-        return response.optString(
+        return JSONObject(response).optString(
             "message",
             "Si el correo está registrado, te enviamos un enlace de recuperación.",
         )
@@ -237,6 +237,42 @@ object OwnerApiService {
         }
         val response = request("POST", "/restaurants/my/menu/", token = token, body = body)
         return parseMenuItem(JSONObject(response))
+    }
+
+    suspend fun importMenuItems(
+        token: String,
+        drafts: List<ImportedDishDraft>,
+    ): MenuImportResult {
+        val items = JSONArray()
+        drafts.forEach { draft ->
+            items.put(
+                JSONObject().apply {
+                    put("name", draft.name.trim())
+                    put("description", draft.description.trim().take(120))
+                    put("price", draft.priceText.replace(",", ".").trim())
+                    put("is_daily_special", false)
+                },
+            )
+        }
+        val body = JSONObject().apply { put("items", items) }
+        val response = request(
+            "POST",
+            "/restaurants/my/menu/import/",
+            token = token,
+            body = body,
+        )
+        val json = JSONObject(response)
+        val createdArray = json.optJSONArray("items") ?: JSONArray()
+        val created = buildList {
+            for (i in 0 until createdArray.length()) {
+                add(parseMenuItem(createdArray.getJSONObject(i)))
+            }
+        }
+        return MenuImportResult(
+            createdCount = json.optInt("created_count", created.size),
+            skippedCount = json.optInt("skipped_count", 0),
+            items = created,
+        )
     }
 
     suspend fun setMenuItemSoldOut(

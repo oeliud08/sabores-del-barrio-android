@@ -6,6 +6,8 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliudsystems.saboresdelbarrio.negocios.data.ApiException
+import com.eliudsystems.saboresdelbarrio.negocios.data.ImportedDishDraft
+import com.eliudsystems.saboresdelbarrio.negocios.data.MenuImportResult
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerApiService
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerMenuItem
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerOrder
@@ -442,6 +444,49 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                 }
             }.onFailure { err ->
                 _uiState.update { it.copy(isBusy = false, toastMessage = err.message ?: "No se pudo agregar") }
+            }
+        }
+    }
+
+    fun importMenuItems(
+        drafts: List<ImportedDishDraft>,
+        onResult: (MenuImportResult?) -> Unit,
+    ) {
+        val token = _uiState.value.token ?: return
+        val current = _uiState.value.restaurant ?: return
+        val selected = drafts.filter { it.selected }
+        val invalid = selected.firstOrNull {
+            it.name.trim().length < 2 ||
+                it.priceText.replace(",", ".").toDoubleOrNull()?.let { price -> price <= 0.0 } != false
+        }
+        if (selected.isEmpty() || invalid != null) {
+            showToast("Revisa nombres y precios antes de importar")
+            onResult(null)
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            runCatching {
+                OwnerApiService.importMenuItems(token, selected)
+            }.onSuccess { result ->
+                val knownIds = current.menuItems.map { it.id }.toSet()
+                val appended = result.items.filterNot { it.id in knownIds }
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        restaurant = current.copy(menuItems = current.menuItems + appended),
+                        toastMessage = "${result.createdCount} platillos importados",
+                    )
+                }
+                onResult(result)
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        toastMessage = err.message ?: "No se pudo importar el menú",
+                    )
+                }
+                onResult(null)
             }
         }
     }

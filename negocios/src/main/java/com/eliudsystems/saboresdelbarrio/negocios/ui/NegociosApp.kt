@@ -94,6 +94,7 @@ fun NegociosApp(vm: NegociosViewModel = viewModel()) {
                             onDeleteDish = vm::deleteDish,
                             onUploadDishPhoto = vm::uploadDishPhoto,
                             onDeleteDishPhoto = vm::deleteDishPhoto,
+                            onImportMenu = vm::importMenuItems,
                         )
                         BizScreen.PEDIDOS -> ActivityScreen(
                             state = state,
