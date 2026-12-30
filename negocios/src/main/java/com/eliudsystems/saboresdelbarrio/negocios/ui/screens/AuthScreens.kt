@@ -36,6 +36,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,6 +79,7 @@ fun LoginScreen(
     state: NegociosUiState,
     onLogin: (String, String) -> Unit,
     onResendVerification: (String) -> Unit,
+    onRequestPasswordReset: (String) -> Unit,
     onGoToRegister: () -> Unit,
 ) {
     var email by remember { mutableStateOf("") }
@@ -95,6 +97,25 @@ fun LoginScreen(
         )
 
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 22.dp)) {
+            if (state.authNotice != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = SoftGreen,
+                    border = BorderStroke(1.dp, SoftGreenBorder),
+                ) {
+                    Text(
+                        text = state.authNotice,
+                        color = BrandGreen,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+
             if (state.authError != null) {
                 ErrorBanner(message = state.authError)
                 if (state.unverifiedEmail != null) {
@@ -130,7 +151,18 @@ fun LoginScreen(
                 isPassword = true,
                 onValueChange = { password = it },
             )
-            Spacer(Modifier.height(18.dp))
+            TextButton(
+                onClick = { onRequestPasswordReset(email) },
+                enabled = !state.isBusy,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(
+                    "¿Olvidaste tu contraseña?",
+                    color = BrandOrange,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
 
             Button(
                 onClick = { onLogin(email, password) },
@@ -241,6 +273,25 @@ fun RegisterScreen(
                         color = Color(0xFF14532D),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+
+            if (state.authNotice != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = SoftGreen,
+                    border = BorderStroke(1.dp, SoftGreenBorder),
+                ) {
+                    Text(
+                        text = state.authNotice,
+                        color = BrandGreen,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(14.dp),
                     )
                 }
                 Spacer(Modifier.height(14.dp))
