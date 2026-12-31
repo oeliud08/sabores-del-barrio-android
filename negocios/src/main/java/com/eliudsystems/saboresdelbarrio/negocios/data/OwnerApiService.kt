@@ -92,6 +92,37 @@ object OwnerApiService {
         }
     }
 
+    suspend fun registerDeviceToken(
+        sessionToken: String,
+        fcmToken: String,
+    ) {
+        val body = JSONObject().apply {
+            put("token", fcmToken)
+            put("platform", "android")
+        }
+        request(
+            "POST",
+            "/restaurants/my/device-token/",
+            token = sessionToken,
+            body = body,
+        )
+    }
+
+    suspend fun unregisterDeviceToken(
+        sessionToken: String,
+        fcmToken: String,
+    ) {
+        val body = JSONObject().apply {
+            put("token", fcmToken)
+        }
+        request(
+            "DELETE",
+            "/restaurants/my/device-token/",
+            token = sessionToken,
+            body = body,
+        )
+    }
+
     suspend fun updateOrderStatus(
         token: String,
         orderId: Int,
