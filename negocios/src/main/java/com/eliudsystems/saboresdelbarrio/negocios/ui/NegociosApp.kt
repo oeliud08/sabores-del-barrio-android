@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eliudsystems.saboresdelbarrio.negocios.NotificationOpenRequest
 import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.AccountScreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.ActivityScreen
 import com.eliudsystems.saboresdelbarrio.negocios.ui.screens.DashboardScreen
@@ -56,8 +57,18 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.SubtleInk
 import kotlinx.coroutines.delay
 
 @Composable
-fun NegociosApp(vm: NegociosViewModel = viewModel()) {
+fun NegociosApp(
+    notificationOpenRequest: NotificationOpenRequest? = null,
+    onNotificationOpenRequestHandled: () -> Unit = {},
+    vm: NegociosViewModel = viewModel(),
+) {
     val state by vm.uiState.collectAsState()
+
+    LaunchedEffect(notificationOpenRequest) {
+        val request = notificationOpenRequest ?: return@LaunchedEffect
+        vm.openOrdersFromNotification(request.orderId)
+        onNotificationOpenRequestHandled()
+    }
 
     LaunchedEffect(state.toastMessage) {
         if (state.toastMessage != null) {

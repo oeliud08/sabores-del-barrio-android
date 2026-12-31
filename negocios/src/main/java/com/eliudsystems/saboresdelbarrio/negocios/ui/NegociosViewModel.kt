@@ -47,6 +47,9 @@ data class NegociosUiState(
     val needsRestaurantSetup: Boolean = false, // true cuando /restaurants/my/ devuelve 404
     val stats: OwnerStats = OwnerStats(),
     val orders: List<OwnerOrder> = emptyList(),
+    val highlightedOrderId: Int? = null,
+    val pendingNotificationOrderId: Int? = null,
+    val hasPendingNotificationOpen: Boolean = false,
     val updatingOrderId: Int? = null,
     val authError: String? = null,
     val unverifiedEmail: String? = null,       // para mostrar botón "Reenviar enlace"
@@ -79,7 +82,44 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun navigateTo(screen: BizScreen) {
-        _uiState.update { it.copy(screen = screen, authError = null, authNotice = null, registerSuccessMessage = null) }
+        _uiState.update {
+            it.copy(
+                screen = screen,
+                highlightedOrderId = if (screen == BizScreen.PEDIDOS) {
+                    it.highlightedOrderId
+                } else {
+                    null
+                },
+                authError = null,
+                authNotice = null,
+                registerSuccessMessage = null,
+            )
+        }
+    }
+
+    fun openOrdersFromNotification(orderId: Int?) {
+        if (!_uiState.value.isLoggedIn) {
+            _uiState.update {
+                it.copy(
+                    hasPendingNotificationOpen = true,
+                    pendingNotificationOrderId = orderId,
+                )
+            }
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                screen = BizScreen.PEDIDOS,
+                highlightedOrderId = orderId,
+                hasPendingNotificationOpen = false,
+                pendingNotificationOrderId = null,
+                authError = null,
+                authNotice = null,
+                registerSuccessMessage = null,
+            )
+        }
+        loadOwnerData()
     }
 
     fun login(email: String, password: String) {
@@ -99,7 +139,14 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                         isLoggedIn = true,
                         username = session.username,
                         token = session.token,
-                        screen = BizScreen.PANEL,
+                        screen = if (it.hasPendingNotificationOpen) {
+                            BizScreen.PEDIDOS
+                        } else {
+                            BizScreen.PANEL
+                        },
+                        highlightedOrderId = it.pendingNotificationOrderId,
+                        hasPendingNotificationOpen = false,
+                        pendingNotificationOrderId = null,
                         toastMessage = "Bienvenido, ${session.username}",
                     )
                 }
@@ -251,6 +298,11 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                 _uiState.update { state ->
                     state.copy(
                         updatingOrderId = null,
+                        highlightedOrderId = if (state.highlightedOrderId == updated.id) {
+                            null
+                        } else {
+                            state.highlightedOrderId
+                        },
                         orders = state.orders.map { order ->
                             if (order.id == updated.id) updated else order
                         },

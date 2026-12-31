@@ -21,6 +21,9 @@ object OrderNotificationManager {
 
     private const val TEST_NOTIFICATION_ID = 1001
 
+    const val EXTRA_OPEN_ORDERS = "open_orders"
+    const val EXTRA_ORDER_ID = "order_id"
+
     fun showTestNotification(
         context: Context,
         preferences: NotificationPreferences,
@@ -41,6 +44,7 @@ object OrderNotificationManager {
             title = title,
             body = body,
             preferences = preferences,
+            orderId = null,
         )
     }
 
@@ -70,6 +74,7 @@ object OrderNotificationManager {
             title = title,
             body = body,
             preferences = preferences,
+            orderId = orderId,
         )
     }
 
@@ -79,12 +84,17 @@ object OrderNotificationManager {
         title: String,
         body: String,
         preferences: NotificationPreferences,
+        orderId: Int?,
     ): Boolean {
         if (!preferences.newOrdersEnabled) return false
 
         val channelId = createChannel(context, preferences)
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN_ORDERS, true)
+            orderId?.let { putExtra(EXTRA_ORDER_ID, it) }
         }
         val pendingIntent = PendingIntent.getActivity(
             context,

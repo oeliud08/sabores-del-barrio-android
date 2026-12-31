@@ -159,6 +159,7 @@ fun ActivityScreen(
                     OrderCard(
                         order = order,
                         isUpdating = state.updatingOrderId == order.id,
+                        isHighlighted = state.highlightedOrderId == order.id,
                         onUpdateOrderStatus = onUpdateOrderStatus,
                     )
                 }
@@ -175,6 +176,7 @@ fun ActivityScreen(
                     OrderCard(
                         order = order,
                         isUpdating = state.updatingOrderId == order.id,
+                        isHighlighted = state.highlightedOrderId == order.id,
                         onUpdateOrderStatus = onUpdateOrderStatus,
                     )
                 }
@@ -278,6 +280,7 @@ private fun formatOrderDateTime(raw: String): String {
 private fun OrderCard(
     order: OwnerOrder,
     isUpdating: Boolean,
+    isHighlighted: Boolean = false,
     onUpdateOrderStatus: (Int, String, (OwnerOrder) -> Unit) -> Unit,
 ) {
     val nextStatus = when (order.status) {
@@ -296,10 +299,14 @@ private fun OrderCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(19.dp),
-        color = CardWhite,
+        color = if (isHighlighted) Color(0xFFFFF1E6) else CardWhite,
         border = BorderStroke(
-            if (order.status == "new") 2.dp else 1.dp,
-            if (order.status == "new") BrandOrange else LineSand,
+            when {
+                isHighlighted -> 3.dp
+                order.status == "new" -> 2.dp
+                else -> 1.dp
+            },
+            if (isHighlighted || order.status == "new") BrandOrange else LineSand,
         ),
     ) {
         Column(
@@ -312,6 +319,14 @@ private fun OrderCard(
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
+                    if (isHighlighted) {
+                        Text(
+                            "PEDIDO DE LA NOTIFICACIÓN",
+                            color = BrandOrange,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                    }
                     Text(
                         "PEDIDO #${order.id}",
                         color = BrandOrange,
