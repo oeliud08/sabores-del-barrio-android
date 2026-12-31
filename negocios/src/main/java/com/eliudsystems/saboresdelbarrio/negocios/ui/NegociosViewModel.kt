@@ -14,6 +14,7 @@ import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerOrder
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerRestaurant
 import com.eliudsystems.saboresdelbarrio.negocios.data.OwnerStats
 import com.eliudsystems.saboresdelbarrio.negocios.data.SessionStorage
+import com.eliudsystems.saboresdelbarrio.negocios.notifications.DeviceTokenRegistrar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,6 +73,7 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                     screen = BizScreen.PANEL,
                 )
             }
+            DeviceTokenRegistrar.sync(getApplication(), saved.token)
             loadOwnerData()
         }
     }
@@ -101,6 +103,7 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
                         toastMessage = "Bienvenido, ${session.username}",
                     )
                 }
+                DeviceTokenRegistrar.sync(getApplication(), session.token)
                 loadOwnerData()
             }.onFailure { err ->
                 val apiErr = err as? ApiException
@@ -182,6 +185,9 @@ class NegociosViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun logout() {
+        _uiState.value.token?.let { sessionToken ->
+            DeviceTokenRegistrar.unregister(getApplication(), sessionToken)
+        }
         storage.clearSession()
         _uiState.value = NegociosUiState(
             screen = BizScreen.LOGIN,
