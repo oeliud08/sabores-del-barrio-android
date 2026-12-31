@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+
+    <group
+        android:translateX="-41.4"
+        android:translateY="-75.5"
+        android:scaleX="2"
+        android:scaleY="2">
+
+        <!-- Letra S tomada del logo de Sabores -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M23,41.2 C23,39.4 24.5,38 26.8,38 C29.1,38 30.5,39.3 30.6,41.1 L28.4,41.1 C28.3,40.3 27.7,39.7 26.8,39.7 C25.8,39.7 25.1,40.3 25.1,41.1 C25.1,41.9 25.7,42.4 27.2,42.8 C29.3,43.4 30.8,44.4 30.8,46.2 C30.8,48.1 29.2,49.5 26.8,49.5 C24.2,49.5 22.7,48 22.6,46.1 L24.8,46.1 C24.9,47.2 25.7,47.8 26.8,47.8 C27.9,47.8 28.6,47.1 28.6,46.2 C28.6,45.3 27.8,44.7 26.4,44.3 C24.4,43.7 23,42.8 23,41.2 Z" />
+    </group>
+</vector>

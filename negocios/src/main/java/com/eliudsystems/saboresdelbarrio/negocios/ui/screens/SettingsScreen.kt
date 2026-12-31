@@ -48,6 +48,14 @@ import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.MutedInk
 import com.eliudsystems.saboresdelbarrio.negocios.ui.theme.SoftOrangeBg
 import androidx.compose.ui.platform.LocalContext
 import com.eliudsystems.saboresdelbarrio.negocios.data.NotificationPreferencesStorage
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.eliudsystems.saboresdelbarrio.negocios.data.NotificationPreferences
+import com.eliudsystems.saboresdelbarrio.negocios.notifications.OrderNotificationManager
 
 // N7 · Settings. Por ahora contiene únicamente Notificaciones.
 @Composable
@@ -155,7 +163,7 @@ fun SettingsScreen() {
                     enabled = newOrdersEnabled,
                     onCheckedChange = {
                         soundEnabled = it
-                        storage.setNewOrdersEnabled(it)
+                        storage.setSoundEnabled(it)
                     },
                 )
 
@@ -167,7 +175,8 @@ fun SettingsScreen() {
                     enabled = newOrdersEnabled,
                     onCheckedChange = {
                         vibrationEnabled = it
-                        storage.setNewOrdersEnabled(it)},
+                        storage.setVibrationEnabled(it)
+                    },
                 )
 
                 NotificationSettingRow(
@@ -178,18 +187,75 @@ fun SettingsScreen() {
                     enabled = newOrdersEnabled,
                     onCheckedChange = {
                         showDetailsEnabled = it
-                        storage.setNewOrdersEnabled(it)
+                        storage.setShowDetailsEnabled(it)
                     },
                 )
 
+                var testMessage by remember { mutableStateOf<String?>(null) }
+
+                fun currentPreferences() = NotificationPreferences(
+                    newOrdersEnabled = newOrdersEnabled,
+                    soundEnabled = soundEnabled,
+                    vibrationEnabled = vibrationEnabled,
+                    showDetailsEnabled = showDetailsEnabled,
+                )
+
+                fun sendTestNotification() {
+                    val sent = OrderNotificationManager.showTestNotification(
+                        context = context,
+                        preferences = currentPreferences(),
+                    )
+                    testMessage = if (sent) {
+                        "Notificación de prueba enviada."
+                    } else {
+                        "No se pudo enviar. Revisa el permiso de notificaciones."
+                    }
+                }
+
+                val notificationPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission(),
+                ) { granted ->
+                    if (granted) {
+                        sendTestNotification()
+                    } else {
+                        testMessage =
+                            "Permiso denegado. Actívalo en los ajustes del teléfono para recibir pedidos."
+                    }
+                }
+
                 OutlinedButton(
-                    onClick = {},
-                    enabled = false,
+                    onClick = {
+                        val hasPermission =
+                            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.POST_NOTIFICATIONS,
+                                    ) == PackageManager.PERMISSION_GRANTED
+
+                        if (hasPermission) {
+                            sendTestNotification()
+                        } else {
+                            notificationPermissionLauncher.launch(
+                                Manifest.permission.POST_NOTIFICATIONS
+                            )
+                        }
+                    },
+                    enabled = newOrdersEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 10.dp),
                 ) {
                     Text("Enviar notificación de prueba")
+                }
+
+                testMessage?.let { message ->
+                    Text(
+                        text = message,
+                        color = MutedInk,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 }
             }
         }

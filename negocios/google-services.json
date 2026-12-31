@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1016507725565",
+    "project_id": "sabores-del-barrio-dc398",
+    "storage_bucket": "sabores-del-barrio-dc398.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1016507725565:android:f60aba72e5a2c1a5e47094",
+        "android_client_info": {
+          "package_name": "com.eliudsystems.saboresdelbarrio.negocios"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6iU5mmjAP4_AhhmyG1UBqb_3X3kI_cs8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
